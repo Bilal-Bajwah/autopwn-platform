@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AutoPwn Risk Platform</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #1a1f2e; color: #e0e0e0; margin: 0; padding: 40px 20px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  h1 { color: #ffffff; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+  .card { background: #232938; border-radius: 8px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  label { display: block; margin-bottom: 8px; color: #bbb; }
+  input[type=text] { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #444; background: #1a1f2e; color: #fff; margin-bottom: 16px; }
+  .checkbox-row { display: flex; align-items: center; margin-bottom: 16px; }
+  .checkbox-row input { margin-right: 10px; }
+  button { background: #3498db; color: white; border: none; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-size: 15px; }
+  button:hover { background: #2980b9; }
+  button:disabled { background: #555; cursor: not-allowed; }
+  #progressBox { display: none; }
+  .step { padding: 8px 0; color: #888; }
+  .step.active { color: #3498db; font-weight: bold; }
+  .step.done { color: #27ae60; }
+  #resultsBox { display: none; }
+  .tabs { display: flex; margin-bottom: 16px; }
+  .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; color: #888; }
+  .tab.active { color: #3498db; border-bottom: 2px solid #3498db; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .btn-download { display: inline-block; background: #27ae60; color: white; padding: 10px 20px; border-radius: 4px; text-decoration: none; margin-top: 10px; }
+  .error-box { background: #e74c3c; padding: 12px; border-radius: 4px; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🛡️ AutoPwn Risk Platform</h1>
+
+  <div class="card" id="formBox">
+    <label for="targetIp">Target IP Address</label>
+    <input type="text" id="targetIp" placeholder="e.g. 192.168.147.129">
+    <div class="checkbox-row">
+      <input type="checkbox" id="authCheck">
+      <label for="authCheck" style="margin:0;">I confirm this target is mine or I have explicit written permission to test it.</label>
+    </div>
+    <button id="startBtn" onclick="startPipeline()">Start Scan</button>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div class="card" id="progressBox">
+    <h3>Pipeline Progress</h3>
+    <div class="step" id="step_recon">🔍 Reconnaissance (Nmap + service fingerprinting)</div>
+    <div class="step" id="step_exploit">💥 Exploitation (matched CVEs)</div>
+    <div class="step" id="step_complete">✅ Complete</div>
+  </div>
+
+  <div class="card" id="resultsBox">
+    <h3>Results — Scan #<span id="scanIdLabel"></span></h3>
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('technical')">Technical View</div>
+      <div class="tab" onclick="showTab('executive')">Executive View</div>
+    </div>
+    <div class="tab-content active" id="tab-technical">
+      <p>Full technical report: services, CVEs, exploit attempts, raw proof output.</p>
+      <a class="btn-download" id="dlTechnical" href="#" target="_blank">⬇ Download Technical PDF</a>
+    </div>
+    <div class="tab-content" id="tab-executive">
+      <p>Plain-language summary with risk level and business impact.</p>
+      <a class="btn-download" id="dlExecutive" href="#" target="_blank">⬇ Download Executive PDF</a>
+    </div>
+  </div>
+</div>
+
+<script>
+let pollTimer = null;
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+function setError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+async function startPipeline() {
+  const targetIp = document.getElementById('targetIp').value.trim();
+  const authorized = document.getElementById('authCheck').checked;
+  document.getElementById('errorBox').style.display = 'none';
+
+  if (!targetIp) { setError('Target IP is required.'); return; }
+  if (!authorized) { setError('You must confirm authorization before scanning.'); return; }
+
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('progressBox').style.display = 'block';
+  document.getElementById('resultsBox').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/pipeline/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({target_ip: targetIp, authorization_confirmed: authorized})
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.reason || data.error || 'Failed to start scan.');
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('progressBox').style.display = 'none';
+      return;
+    }
+
+    pollStatus(data.job_id);
+  } catch (e) {
+    setError('Network error: ' + e.message);
+    document.getElementById('startBtn').disabled = false;
+  }
+}
+
+function pollStatus(jobId) {
+  pollTimer = setInterval(async () => {
+    const res = await fetch(`/api/pipeline/status/${jobId}`);
+    const data = await res.json();
+
+    document.getElementById('step_recon').className = 'step';
+    document.getElementById('step_exploit').className = 'step';
+    document.getElementById('step_complete').className = 'step';
+
+    if (data.step === 'running_recon' || data.step === 'starting_recon') {
+      document.getElementById('step_recon').className = 'step active';
+    } else if (data.step === 'exploiting') {
+      document.getElementById('step_recon').className = 'step done';
+      document.getElementById('step_exploit').className = 'step active';
+    } else if (data.step === 'complete') {
+      document.getElementById('step_recon').className = 'step done';
+      document.getElementById('step_exploit').className = 'step done';
+      document.getElementById('step_complete').className = 'step done';
+    }
+
+    if (data.status === 'done') {
+      clearInterval(pollTimer);
+      showResults(data.scan_id);
+    } else if (data.status === 'error') {
+      clearInterval(pollTimer);
+      setError('Pipeline failed: ' + data.error);
+      document.getElementById('startBtn').disabled = false;
+    }
+  }, 2000);
+}
+
+function showResults(scanId) {
+  document.getElementById('scanIdLabel').textContent = scanId;
+  document.getElementById('dlTechnical').href = `/api/report/${scanId}?type=technical`;
+  document.getElementById('dlExecutive').href = `/api/report/${scanId}?type=executive`;
+  document.getElementById('resultsBox').style.display = 'block';
+  document.getElementById('startBtn').disabled = false;
+}
+</script>
+</body>
+</html>

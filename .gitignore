@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+database/autopwn.db
+reports/*.pdf
+*.log
+.DS_Store
