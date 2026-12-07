@@ -1,0 +1,90 @@
+/* AutoPwn cyber theme for the login screen and the dashboard.
+   Style layer only: no markup or logic of the app is changed. */
+:root{--ap-cy:#00e5ff;--ap-bd:rgba(0,229,255,.18);--ap-mut:#8b97b3;--ap-mono:"JetBrains Mono","Fira Code",Consolas,monospace}
+html{background:#04070d!important}
+body{background:transparent!important}
+::selection{background:rgba(0,229,255,.3)}
+*{scrollbar-width:thin;scrollbar-color:#0c6b7a #050a12}
+
+/* ---------- animated background layers ---------- */
+#ap-layers{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#ap-bg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
+.ap-dash #ap-bg{opacity:.5}
+.ap-floor{position:absolute;left:0;right:0;bottom:0;height:38%;opacity:.5;
+ background:linear-gradient(transparent,rgba(0,229,255,.07)),
+ repeating-linear-gradient(90deg,rgba(0,229,255,.12) 0 1px,transparent 1px 60px),
+ repeating-linear-gradient(0deg,rgba(0,229,255,.12) 0 1px,transparent 1px 40px);
+ transform:perspective(500px) rotateX(58deg);transform-origin:bottom;animation:apFlow 6s linear infinite}
+@keyframes apFlow{to{background-position:0 0,0 0,0 40px}}
+.ap-vig{position:absolute;inset:0;
+ background:radial-gradient(ellipse at 60% 45%,transparent 25%,rgba(2,4,9,.85) 100%),
+ linear-gradient(rgba(255,255,255,.015) 50%,transparent 50%);background-size:100% 100%,100% 3px}
+
+/* ---------- shutter transition (same effect as the cover page) ---------- */
+#ap-shutter{position:fixed;inset:0;z-index:99999;display:flex;pointer-events:none}
+#ap-shutter div{flex:1;background:linear-gradient(180deg,#04121c,#0b3a4a 50%,#04121c);
+ border-right:1px solid rgba(0,229,255,.28);transform:scaleY(0);transform-origin:top;
+ transition:transform .42s cubic-bezier(.7,0,.3,1)}
+#ap-shutter.cover div{transform:scaleY(1);transition:none!important}
+#ap-shutter.out div{transform:scaleY(0)}
+
+/* ---------- content enter animation after a tab switch ---------- */
+.ap-enter{animation:apIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes apIn{from{opacity:0;transform:translateY(22px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes apFade{from{opacity:0}to{opacity:1}}
+
+/* ---------- top bar and tabs ---------- */
+.ap-topbar{background:rgba(3,6,12,.72)!important;backdrop-filter:blur(10px);border-bottom:1px solid var(--ap-bd)!important}
+.ap-tabsbar{background:rgba(3,6,12,.5)!important;backdrop-filter:blur(8px);border-bottom:1px solid var(--ap-bd)!important}
+.ap-tab{transition:color .25s,background .25s,text-shadow .25s,box-shadow .25s!important;cursor:pointer}
+.ap-tab:hover{color:#fff!important;background:rgba(0,229,255,.06)!important}
+.ap-tab[aria-selected="true"],.ap-tab.active,.ap-tab.selected,.ap-tab.current,.ap-tab.is-active,.ap-tab.on,
+.ap-tab .active,.ap-tab .selected,.ap-tab .current{
+ color:var(--ap-cy)!important;border-color:var(--ap-cy)!important;text-shadow:0 0 12px rgba(0,229,255,.55);
+ box-shadow:inset 0 -2px 0 var(--ap-cy),0 10px 18px -12px rgba(0,229,255,.9)}
+
+/* ---------- glass cards ---------- */
+.ap-glass{transition:transform .3s,box-shadow .3s,border-color .3s}
+.ap-glass.ap-dark{background:rgba(8,16,30,.72)!important}
+.ap-glass.ap-top{backdrop-filter:blur(8px)}
+.ap-glass.ap-top.ap-small:hover{transform:translateY(-5px);box-shadow:0 12px 40px rgba(0,229,255,.16)}
+.ap-glass.ap-top:not(.ap-small):hover{box-shadow:0 10px 50px rgba(0,229,255,.08)}
+
+/* ---------- buttons, inputs, tables ---------- */
+.ap-primary{background:linear-gradient(135deg,#00e5ff,#009fbe)!important;color:#00131a!important;border-color:transparent!important;
+ font-weight:700!important;box-shadow:0 0 18px rgba(0,229,255,.35)!important;transition:transform .2s,box-shadow .2s!important}
+.ap-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(0,229,255,.7)!important}
+button:not(.ap-primary){transition:border-color .2s,box-shadow .2s,background .2s}
+button:not(.ap-primary):hover{border-color:var(--ap-cy)!important;box-shadow:0 0 14px rgba(0,229,255,.25)}
+input:focus,select:focus,textarea:focus{border-color:var(--ap-cy)!important;box-shadow:0 0 0 3px rgba(0,229,255,.14)!important;outline:none}
+table tbody tr{transition:background .2s}
+table tbody tr:hover{background:rgba(0,229,255,.06)!important}
+table th{letter-spacing:.14em}
+
+/* ---------- login screen ---------- */
+#ap-hero,.ap-back,.ap-term{display:none}
+.ap-login #ap-hero{display:block;animation:apFade .8s both}
+.ap-login .ap-back,.ap-login .ap-term{display:block;animation:apFade 1s both}
+#ap-hero{position:fixed;left:6vw;top:54%;transform:translateY(-50%);width:min(46vw,620px);z-index:3;pointer-events:none}
+.ap-kick{font:12px/1 var(--ap-mono);letter-spacing:.42em;color:var(--ap-mut);margin-bottom:12px}
+.ap-glitch{position:relative;font-size:clamp(56px,9vw,128px);font-weight:900;letter-spacing:4px;line-height:1;color:#e6ebf7;text-shadow:0 0 40px rgba(0,229,255,.25)}
+.ap-glitch::before,.ap-glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden}
+.ap-glitch::before{color:var(--ap-cy);transform:translate(3px,0);clip-path:inset(0 0 60% 0);animation:apG1 3.2s infinite steps(1)}
+.ap-glitch::after{color:#ff2a6d;transform:translate(-3px,0);clip-path:inset(60% 0 0 0);animation:apG2 2.7s infinite steps(1)}
+@keyframes apG1{0%,88%,100%{opacity:0}90%{opacity:.9;clip-path:inset(10% 0 55% 0)}94%{opacity:.9;clip-path:inset(40% 0 30% 0)}}
+@keyframes apG2{0%,80%,100%{opacity:0}83%{opacity:.9;clip-path:inset(55% 0 10% 0)}87%{opacity:.9;clip-path:inset(20% 0 50% 0)}}
+.ap-sub{margin-top:22px;font-size:19px;line-height:1.55;color:#a9b4cf;max-width:520px}
+.ap-pts{list-style:none;margin-top:26px;padding:0;font:13px/2 var(--ap-mono);color:#7d8bab}
+.ap-pts li::first-letter{color:var(--ap-cy)}
+.ap-back{position:fixed;top:18px;left:22px;z-index:4;font:12px var(--ap-mono);letter-spacing:.2em;color:var(--ap-mut);
+ text-decoration:none;border:1px solid var(--ap-bd);padding:8px 14px;border-radius:8px;background:rgba(3,6,12,.6);transition:.25s}
+.ap-back:hover{color:var(--ap-cy);border-color:var(--ap-cy)}
+.ap-term{position:fixed;right:34px;bottom:26px;z-index:3;font:12px/1.8 var(--ap-mono);color:#6f7d99;text-align:right;pointer-events:none}
+.ap-term em{color:var(--ap-cy);font-style:normal}
+.ap-login-card{position:relative;overflow:hidden;transform:translateX(min(24vw,340px));
+ border-color:rgba(0,229,255,.45)!important;box-shadow:0 0 60px rgba(0,229,255,.18),0 0 0 1px rgba(0,229,255,.2)!important;animation:apFade .8s both}
+.ap-login-card::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,var(--ap-cy),transparent);animation:apScan 3.4s linear infinite;opacity:.75}
+@keyframes apScan{from{transform:translateY(0)}to{transform:translateY(420px)}}
+@media(max-width:1099px){#ap-hero,.ap-term{display:none!important}.ap-login-card{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

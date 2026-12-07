@@ -1,0 +1,151 @@
+"""Part 11.3 Batch 1 - mocked tests for redteam_probers.py. No real network
+calls: requests.get/post/head are monkeypatched per test."""
+import json
+from unittest import mock
+
+import requests
+
+import redteam_probers as rp
+
+passed = failed = 0
+
+
+def check(label, ok):
+    global passed, failed
+    if ok:
+        passed += 1
+    else:
+        failed += 1
+        print(f"FAIL: {label}")
+
+
+def _resp(status=200, text="", content_length=None):
+    r = mock.Mock()
+    r.status_code = status
+    r.text = text
+    r.content = text.encode()
+    r.headers = {"Content-Length": str(content_length)} if content_length is not None else {}
+    r.close = mock.Mock()
+    return r
+
+
+# ---------------------------------------------------------------- sqli_error_confirm
+
+def test_sqli_error_confirmed():
+    with mock.patch.object(requests, "get", return_value=_resp(200, "You have an error in your SQL syntax")):
+        status, ev = rp.sqli_error_confirm("t", "port=80", "http://t/vuln.php?id=1")
+    check("sqli confirmed status", status == "confirmed")
+    check("sqli evidence has matched_pattern", json.loads(ev)["matched_pattern"] == "sql syntax")
+
+
+def test_sqli_error_not_confirmed():
+    with mock.patch.object(requests, "get", return_value=_resp(200, "normal page, nothing weird")):
+        status, ev = rp.sqli_error_confirm("t", "port=80", "http://t/vuln.php?id=1")
+    check("sqli not_confirmed status", status == "not_confirmed")
+
+
+def test_sqli_error_network_error():
+    with mock.patch.object(requests, "get", side_effect=requests.Timeout("timed out")):
+        status, ev = rp.sqli_error_confirm("t", "port=80", "http://t/vuln.php?id=1")
+    check("sqli error status on timeout", status == "error")
+    check("sqli error evidence has error field", "error" in json.loads(ev))
+
+
+def test_sqli_error_no_url():
+    status, ev = rp.sqli_error_confirm("t", "port=80", "")
+    check("sqli inconclusive with no target_url", status == "inconclusive")
+
+
+# ---------------------------------------------------------------- nosqli_confirm
+
+def test_nosqli_confirmed():
+    with mock.patch.object(requests, "get", return_value=_resp(200, "MongoError: query error occurred")):
+        status, ev = rp.nosqli_confirm("t", "port=80", "http://t/api?q=1")
+    check("nosqli confirmed status", status == "confirmed")
+
+
+def test_nosqli_not_confirmed():
+    with mock.patch.object(requests, "get", return_value=_resp(200, "all good")):
+        status, ev = rp.nosqli_confirm("t", "port=80", "http://t/api?q=1")
+    check("nosqli not_confirmed status", status == "not_confirmed")
+
+
+def test_nosqli_network_error():
+    with mock.patch.object(requests, "get", side_effect=requests.ConnectionError("refused")):
+        status, ev = rp.nosqli_confirm("t", "port=80", "http://t/api?q=1")
+    check("nosqli error status on connection error", status == "error")
+
+
+# ---------------------------------------------------------------- mass_assignment_confirm
+
+def test_mass_assignment_confirmed():
+    baseline = _resp(200, "ok, created")
+    attack = _resp(200, "ok, created, role=admin granted")
+    with mock.patch.object(requests, "post", side_effect=[baseline, attack]):
+        status, ev = rp.mass_assignment_confirm("t", "param=role", "http://t/api/users")
+    check("mass_assignment confirmed status", status == "confirmed")
+    check("mass_assignment evidence names field", "role" in json.loads(ev)["matched_pattern"])
+
+
+def test_mass_assignment_not_confirmed():
+    baseline = _resp(200, "ok, created")
+    attack = _resp(200, "ok, created")
+    with mock.patch.object(requests, "post", side_effect=[baseline, attack]):
+        status, ev = rp.mass_assignment_confirm("t", "param=role", "http://t/api/users")
+    check("mass_assignment not_confirmed status", status == "not_confirmed")
+
+
+def test_mass_assignment_network_error():
+    with mock.patch.object(requests, "post", side_effect=requests.Timeout("timed out")):
+        status, ev = rp.mass_assignment_confirm("t", "param=role", "http://t/api/users")
+    check("mass_assignment error status on timeout", status == "error")
+
+
+# ---------------------------------------------------------------- exposed_file_head_confirm
+
+def test_exposed_file_confirmed():
+    with mock.patch.object(requests, "head", return_value=_resp(200, "", content_length=512)):
+        status, ev = rp.exposed_file_head_confirm("t", "-", "http://t/.env")
+    check("exposed_file confirmed status", status == "confirmed")
+    check("exposed_file evidence has size", "512" in json.loads(ev)["response_signature"])
+
+
+def test_exposed_file_not_confirmed():
+    with mock.patch.object(requests, "head", return_value=_resp(404, "")):
+        status, ev = rp.exposed_file_head_confirm("t", "-", "http://t/.env")
+    check("exposed_file not_confirmed on 404", status == "not_confirmed")
+
+
+def test_exposed_file_network_error():
+    with mock.patch.object(requests, "head", side_effect=requests.ConnectionError("refused")), \
+         mock.patch.object(requests, "get", side_effect=requests.ConnectionError("refused")):
+        status, ev = rp.exposed_file_head_confirm("t", "-", "http://t/.env")
+    check("exposed_file error status on connection error", status == "error")
+
+
+# ---------------------------------------------------------------- safety / registry
+
+def test_prober_status_registry_has_all_12():
+    check("PROBER_STATUS has 12 entries", len(rp.PROBER_STATUS) == 12)
+    check("4 marked implemented", sum(1 for v in rp.PROBER_STATUS.values() if v == "implemented") == 4)
+    check("8 marked planned", sum(1 for v in rp.PROBER_STATUS.values() if v == "planned") == 8)
+
+
+def test_defense_in_depth_assert_blocks_unknown_technique():
+    try:
+        rp._assert_allowed("not_a_real_technique_id")
+        ok = False
+    except AssertionError:
+        ok = True
+    check("assert rejects a technique not on the allow-list", ok)
+
+
+def main():
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+    print(f"RESULT: {passed} passed, {failed} failed")
+
+
+if __name__ == "__main__":
+    main()

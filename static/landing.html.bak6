@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPwn Platform</title>
+<style>
+:root{--bg:#04070d;--cy:#00e5ff;--cy2:#0aa;--tx:#dfe6f3;--mut:#8b97b3;--card:rgba(10,18,32,.72);--bd:rgba(0,229,255,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+.mono{font-family:"JetBrains Mono","Fira Code",Consolas,monospace}
+#bg{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+.floor{position:fixed;left:0;right:0;bottom:0;height:38%;z-index:1;pointer-events:none;
+ background:linear-gradient(transparent,rgba(0,229,255,.07)),
+ repeating-linear-gradient(90deg,rgba(0,229,255,.12) 0 1px,transparent 1px 60px),
+ repeating-linear-gradient(0deg,rgba(0,229,255,.12) 0 1px,transparent 1px 40px);
+ transform:perspective(500px) rotateX(58deg);transform-origin:bottom;opacity:.55;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:0 0,0 0,0 40px}}
+.vig{position:fixed;inset:0;z-index:2;pointer-events:none;
+ background:radial-gradient(ellipse at 65% 45%,transparent 25%,rgba(2,4,9,.85) 100%),
+ linear-gradient(rgba(255,255,255,.015) 50%,transparent 50%);background-size:100% 100%,100% 3px}
+header{position:fixed;top:0;left:0;right:0;height:78px;z-index:20;display:flex;align-items:center;justify-content:space-between;
+ padding:0 48px;background:rgba(3,6,12,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer}
+.logo b{display:block;font-size:17px;letter-spacing:1px}
+.logo small{font-size:10px;letter-spacing:3px;color:var(--mut)}
+nav{display:flex;gap:6px}
+nav a{position:relative;padding:10px 16px;font-size:14px;color:var(--mut);cursor:pointer;transition:.25s;border-radius:6px;user-select:none}
+nav a:hover{color:#fff;background:rgba(0,229,255,.06)}
+nav a.on{color:var(--cy)}
+nav a.on::after{content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.cta{background:var(--cy);color:#00131a;font-weight:700;font-size:12px;letter-spacing:2px;padding:12px 22px;border-radius:6px;text-decoration:none;
+ box-shadow:0 0 18px rgba(0,229,255,.45);transition:.25s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 0 28px rgba(0,229,255,.8)}
+main{position:fixed;inset:78px 0 0 0;z-index:5}
+.page{position:absolute;inset:0;padding:0 48px;display:none;overflow-y:auto;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.on{display:block}
+.page.on .rv{animation:rv .7s cubic-bezier(.2,.8,.2,1) both}
+.page.on .rv:nth-child(2){animation-delay:.1s}.page.on .rv:nth-child(3){animation-delay:.2s}
+.page.on .rv:nth-child(4){animation-delay:.3s}.page.on .rv:nth-child(5){animation-delay:.4s}
+@keyframes rv{from{opacity:0;transform:translateY(28px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+/* HERO */
+.hero{display:flex;flex-direction:column;justify-content:center;min-height:100%;max-width:760px;padding-bottom:30px}
+.kick{font-size:13px;letter-spacing:5px;color:var(--mut);margin-bottom:6px}
+.glitch{position:relative;font-size:clamp(64px,11vw,150px);font-weight:900;letter-spacing:4px;line-height:1;color:#e6ebf7;
+ text-shadow:0 0 40px rgba(0,229,255,.25)}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden}
+.glitch::before{color:var(--cy);transform:translate(3px,0);clip-path:inset(0 0 60% 0);animation:g1 3.2s infinite steps(1)}
+.glitch::after{color:#ff2a6d;transform:translate(-3px,0);clip-path:inset(60% 0 0 0);animation:g2 2.7s infinite steps(1)}
+@keyframes g1{0%,88%,100%{opacity:0}90%{opacity:.9;clip-path:inset(10% 0 55% 0)}94%{opacity:.9;clip-path:inset(40% 0 30% 0)}}
+@keyframes g2{0%,80%,100%{opacity:0}83%{opacity:.9;clip-path:inset(55% 0 10% 0)}87%{opacity:.9;clip-path:inset(20% 0 50% 0)}}
+.sub{margin-top:26px;font-size:20px;line-height:1.55;color:#a9b4cf;max-width:620px}
+.btns{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.btn{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;letter-spacing:2px;padding:15px 24px;border-radius:8px;cursor:pointer;
+ border:1px solid var(--bd);background:rgba(0,0,0,.55);color:#fff;text-decoration:none;transition:.25s;display:inline-block}
+.btn.p{background:var(--cy);color:#00131a;border-color:var(--cy);font-weight:700;box-shadow:0 0 20px rgba(0,229,255,.4)}
+.btn:hover{transform:translateY(-3px);box-shadow:0 0 26px rgba(0,229,255,.55)}
+.stats{display:flex;gap:44px;margin-top:38px;flex-wrap:wrap}
+.stat b{display:block;font-size:34px;font-weight:800}
+.stat span{font-size:12px;letter-spacing:3px;color:var(--mut)}
+.term{position:fixed;right:44px;bottom:34px;font-size:12px;color:#6f7d99;line-height:1.8;text-align:right;z-index:6}
+.term em{color:var(--cy);font-style:normal}
+.hood{position:fixed;right:6%;bottom:0;height:78%;z-index:3;pointer-events:none;filter:drop-shadow(0 0 30px rgba(0,229,255,.25))}
+.shint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;font-size:11px;letter-spacing:4px;color:var(--mut);animation:bob 2s infinite}
+@keyframes bob{50%{transform:translate(-50%,8px)}}
+/* side dots */
+#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:14px}
+#dots button{width:10px;height:10px;border-radius:50%;border:1px solid var(--cy);background:transparent;cursor:pointer;padding:0;transition:.3s;position:relative}
+#dots button.on{background:var(--cy);box-shadow:0 0 10px var(--cy);transform:scale(1.3)}
+#dots button::after{content:attr(data-l);position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:11px;letter-spacing:2px;color:var(--mut);opacity:0;white-space:nowrap;transition:.2s;pointer-events:none;font-family:monospace}
+#dots button:hover::after{opacity:1}
+/* sections */
+.sec{max-width:1150px;margin:0 auto;padding:50px 0 80px}
+.sec h2{font-size:42px;letter-spacing:2px;margin-bottom:8px}
+.sec h2 span{color:var(--cy)}
+.lead{color:var(--mut);max-width:720px;line-height:1.7;margin-bottom:26px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:26px;backdrop-filter:blur(8px);transition:.3s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-6px);border-color:var(--cy);box-shadow:0 10px 40px rgba(0,229,255,.15)}
+.card[data-info]{cursor:pointer}
+a.card{color:inherit;text-decoration:none;display:block}
+.card i{font-style:normal;font-size:28px;display:block;margin-bottom:14px}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p{color:var(--mut);font-size:14px;line-height:1.6}
+.more{display:block;margin-top:14px;font-size:11px;letter-spacing:2px;color:var(--cy);opacity:.7;transition:.25s}
+.card:hover .more{opacity:1;letter-spacing:3px}
+.steps{counter-reset:s;display:grid;gap:16px}
+.step{display:flex;gap:20px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px 24px}
+.step::before{counter-increment:s;content:"0" counter(s);font-family:Consolas,monospace;font-size:28px;color:var(--cy);min-width:48px}
+.step b{display:block;margin-bottom:4px}.step span{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:11px;letter-spacing:2px;color:var(--cy);border:1px solid var(--bd);padding:4px 10px;border-radius:20px;margin:0 6px 6px 0}
+/* team */
+.founder{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:52px;align-items:start}
+.photo{position:relative;padding:7px;border-radius:16px;background:linear-gradient(135deg,var(--cy),rgba(0,229,255,.05) 45%,var(--cy2));box-shadow:0 0 50px rgba(0,229,255,.25)}
+.photo img{display:block;width:100%;height:auto;border-radius:10px}
+.photo .ph{display:none;height:420px;align-items:center;justify-content:center;font-size:72px;font-weight:900;color:var(--cy);background:#07101c;border-radius:10px}
+.role{display:inline-block;font-size:12px;letter-spacing:4px;color:var(--cy);border:1px solid var(--bd);padding:6px 14px;border-radius:20px;margin-bottom:14px;background:rgba(0,229,255,.05)}
+.roles{font-size:13px;letter-spacing:1.5px;color:#a9b4cf;margin:6px 0 20px;line-height:1.8}
+.skills{margin-top:6px}
+.crew{margin-top:64px}
+.crew h4{font-size:12px;letter-spacing:4px;color:var(--mut);margin-bottom:16px;font-weight:500}
+.crewcard{display:flex;gap:22px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:26px;transition:.3s}
+.crewcard:hover{border-color:var(--cy);box-shadow:0 10px 40px rgba(0,229,255,.15)}
+.av{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:var(--cy);border:2px solid var(--cy);box-shadow:0 0 20px rgba(0,229,255,.3);flex:none}
+.crewcard h3{font-size:22px}.crewcard .r{font-size:12px;letter-spacing:3px;color:var(--cy);margin:4px 0 10px}
+.crewcard p{color:var(--mut);font-size:14px;line-height:1.65}
+/* team members (core team cards) */
+.mgrid{display:grid;gap:22px}
+.mcard{display:grid;grid-template-columns:230px 1fr;gap:34px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:28px;transition:.3s}
+.mcard:hover{border-color:var(--cy);box-shadow:0 10px 40px rgba(0,229,255,.15)}
+.mphoto{position:relative;padding:5px;border-radius:14px;background:linear-gradient(135deg,var(--cy),rgba(0,229,255,.05) 45%,var(--cy2));box-shadow:0 0 36px rgba(0,229,255,.25)}
+.mphoto img{display:block;width:100%;height:auto;border-radius:10px}
+.mphoto .ph{display:none;min-height:280px;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:var(--cy);background:#07101c;border-radius:10px}
+.mcard .role{font-size:11px;letter-spacing:3px;margin-bottom:12px}
+.mcard h3{font-size:26px;margin:0 0 12px}
+.mcard h3 span{color:var(--cy)}
+.mcard p{color:var(--mut);font-size:14.5px;line-height:1.75}
+.mcard .mailline{margin:18px 0}
+.mcard .mailline a{overflow-wrap:anywhere}
+.mcard .btns{margin-top:0}
+.mcard .btn{padding:12px 20px;font-size:12px}
+@media(max-width:900px){.mcard{grid-template-columns:1fr;gap:22px;padding:22px;text-align:center}.mphoto{max-width:260px;margin:0 auto}.mcard .mailline{justify-content:center;flex-wrap:wrap}.mcard .btns{justify-content:center}}
+/* experience + certifications */
+.xp{margin-top:60px;display:grid;grid-template-columns:1.2fr 1fr;gap:34px}
+.xp h4{font-size:12px;letter-spacing:4px;color:var(--mut);margin-bottom:18px;font-weight:500}
+.tl{position:relative;padding-left:26px;border-left:1px solid var(--bd);display:grid;gap:18px}
+.tli{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px 22px;transition:.3s}
+.tli::before{content:"";position:absolute;left:-33px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--cy);box-shadow:0 0 12px var(--cy)}
+.tli:hover{border-color:var(--cy);transform:translateX(4px);box-shadow:0 10px 40px rgba(0,229,255,.12)}
+.tli h3{font-size:17px;margin-bottom:6px}
+.tli .co{font-size:12px;letter-spacing:2px;color:var(--cy);margin-bottom:4px}
+.tli .dt{font-size:11px;letter-spacing:2px;color:var(--mut);margin-bottom:10px}
+.tli p{color:var(--mut);font-size:14px;line-height:1.65}
+.certs{display:grid;gap:12px}
+.cert{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 18px;transition:.3s}
+.cert:hover{border-color:var(--cy);transform:translateX(4px)}
+.cert i{font-style:normal;font-size:22px;line-height:1.2}
+.cert b{display:block;font-size:14px;margin-bottom:3px}
+.cert span{font-size:12px;color:var(--mut);line-height:1.5}
+.xp .sub2{margin:22px 0 12px;font-size:11px;letter-spacing:3px;color:var(--cy)}
+@media(max-width:900px){.xp{grid-template-columns:1fr}}
+/* contact + team extras */
+.mailline{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-size:15px}
+.mailline a{color:#dfe6f3;text-decoration:none;border-bottom:1px solid var(--bd);transition:.2s}
+.mailline a:hover{color:var(--cy);border-color:var(--cy)}
+.cgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start}
+.cgrid h2{margin:6px 0 10px}
+#cform label{display:block;font-family:"JetBrains Mono","Fira Code",Consolas,monospace;font-size:12px;letter-spacing:2px;color:#dfe6f3;margin:16px 0 8px}
+#cform .frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#cform .frow label{margin-top:0}
+#cform input,#cform select,#cform textarea{width:100%;background:#03060c;border:1px solid var(--bd);border-radius:10px;color:var(--tx);padding:14px 16px;font:inherit;font-size:14px;outline:none;transition:.25s}
+#cform select option{background:#06101c}
+#cform textarea{height:150px;resize:vertical}
+#cform input:focus,#cform select:focus,#cform textarea:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(0,229,255,.12)}
+#cform .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+#cform .fact{display:flex;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}
+#cform button{display:inline-flex;align-items:center;gap:10px}
+#cform button:disabled{opacity:.6;cursor:wait}
+#fstat{font-size:12px;letter-spacing:1px;color:var(--mut)}
+#fstat.ok{color:#2ee59d}#fstat.err{color:#ff5c7a}
+.chan{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:30px;backdrop-filter:blur(8px)}
+.chan h3{font-size:20px;margin-bottom:22px}
+.crow{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.ico{width:42px;height:42px;border-radius:10px;background:rgba(0,229,255,.08);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;flex:none}
+.crow small{display:block;font-size:11px;letter-spacing:3px;color:var(--mut);margin-bottom:3px}
+.crow a,.crow .v{color:#fff;text-decoration:none;font-size:16px}
+.crow a:hover{color:var(--cy)}
+.chan hr{border:0;border-top:1px solid var(--bd);margin:24px 0}
+.live{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#a9b4cf;line-height:1.5}
+.dot{width:9px;height:9px;border-radius:50%;background:#2ee59d;box-shadow:0 0 10px #2ee59d;margin-top:5px;flex:none;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.note{margin-top:18px;font-size:12px;line-height:1.6;color:var(--mut);border:1px dashed var(--bd);border-radius:10px;padding:12px 14px}
+@media(max-width:900px){.cgrid{grid-template-columns:1fr;gap:34px}#cform .frow{grid-template-columns:1fr}}
+/* modal */
+#modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(2,5,10,.72);backdrop-filter:blur(8px)}
+#modal.on{display:flex}
+.mbox{position:relative;width:min(720px,92vw);max-height:84vh;overflow:auto;background:linear-gradient(180deg,#0a1626,#060d18);border:1px solid var(--cy);border-radius:18px;padding:34px;box-shadow:0 0 60px rgba(0,229,255,.25);animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:none}}
+.mbox .mi{font-size:34px;margin-bottom:8px}
+.mbox h3{font-size:28px;margin-bottom:10px}
+.mbox h4{font-size:11px;letter-spacing:4px;color:var(--cy);margin:22px 0 10px;font-weight:600}
+.mbox .ms{color:#a9b4cf;line-height:1.7;font-size:15px}
+.mbox ul{list-style:none}
+.mbox li{position:relative;padding:7px 0 7px 22px;color:#c5cee3;font-size:14px;line-height:1.6;border-bottom:1px solid rgba(0,229,255,.08)}
+.mbox li::before{content:"\25B8";position:absolute;left:0;color:var(--cy)}
+.mbox .x{position:absolute;top:14px;right:16px;background:none;border:1px solid var(--bd);color:#fff;width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:15px;transition:.2s}
+.mbox .x:hover{border-color:var(--cy);color:var(--cy)}
+/* shutter */
+#shutter{position:fixed;inset:0;z-index:50;display:flex;pointer-events:none}
+#shutter div{flex:1;background:linear-gradient(180deg,#04121c,#00e5ff22 50%,#04121c);border-right:1px solid rgba(0,229,255,.25);
+ transform:scaleY(0);transform-origin:top;transition:transform .38s cubic-bezier(.7,0,.3,1)}
+#shutter.in div{transform:scaleY(1)}
+#shutter.out div{transform-origin:bottom;transform:scaleY(0)}
+@media(max-width:900px){header{padding:0 16px}nav{display:none}.page{padding:0 20px}.hood{opacity:.25}.term{display:none}
+ .founder{grid-template-columns:1fr;gap:30px}.photo{max-width:340px;margin:0 auto}.crewcard{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><div class="floor"></div><div class="vig"></div>
+
+<svg class="hood" viewBox="0 0 400 600" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1626"/><stop offset="1" stop-color="#02050a"/></linearGradient></defs>
+ <path d="M200 40C140 40 105 100 110 170C112 210 95 240 60 290C30 335 10 420 0 600L400 600C390 420 370 335 340 290C305 240 288 210 290 170C295 100 260 40 200 40Z"
+  fill="url(#hg)" stroke="#00e5ff" stroke-opacity=".35" stroke-width="1.5"/>
+ <ellipse cx="200" cy="168" rx="50" ry="64" fill="#000"/>
+ <ellipse cx="182" cy="160" rx="5" ry="2.2" fill="#00e5ff"><animate attributeName="opacity" values="0;1;1;0;1" dur="5s" repeatCount="indefinite"/></ellipse>
+ <ellipse cx="218" cy="160" rx="5" ry="2.2" fill="#00e5ff"><animate attributeName="opacity" values="0;1;1;0;1" dur="5s" repeatCount="indefinite"/></ellipse>
+</svg>
+
+<header>
+ <div class="logo" onclick="go('home')">
+  <svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 3 5 9v10c0 9 6 15 15 18 9-3 15-9 15-18V9z" fill="#04121c" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M13 21l5 5 9-11" fill="none" stroke="#00e5ff" stroke-width="2.5"/></svg>
+  <div><b>AUTOPWN</b><small class="mono">VULNERABILITY PLATFORM</small></div>
+ </div>
+ <nav id="nav">
+  <a data-p="home">Home</a><a data-p="about">About</a><a data-p="features">Features</a>
+  <a data-p="workflow">Workflow</a><a data-p="team">Team</a><a data-p="contact">Contact</a>
+ </nav>
+ <a class="cta mono" href="/dashboard">LAUNCH DASHBOARD</a>
+</header>
+
+<main>
+ <section class="page" id="home">
+  <div class="hero">
+   <div class="kick mono rv">THE PLATFORM IS</div>
+   <div class="glitch rv" data-text="AUTOPWN">AUTOPWN</div>
+   <p class="sub rv">Automated vulnerability assessment and remediation for the modern organization. We scan, score, and fix weaknesses before attackers find them.</p>
+   <div class="btns rv">
+    <a class="btn p" href="/dashboard">&gt;_ INITIALIZE SCAN</a>
+    <a class="btn" onclick="go('features')">EXPLORE ARSENAL</a>
+   </div>
+   <div class="stats rv">
+    <div class="stat"><b data-n="85">0</b><span class="mono">FINDING TYPES</span></div>
+    <div class="stat"><b data-n="45">0</b><span class="mono">ATTACK CHECKS</span></div>
+    <div class="stat"><b data-n="50">0</b><span class="mono">TEST SUITES</span></div>
+    <div class="stat"><b data-n="100" data-s="%">0</b><span class="mono">WHITE-HAT</span></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="page" id="about"><div class="sec">
+  <h2 class="rv">ABOUT <span>AUTOPWN</span></h2>
+  <p class="lead rv">AutoPwn Platform is an automated vulnerability assessment and remediation system built for a single organization under strict white-hat rules. Enter a target, and the platform discovers services, tests for modern web and API weaknesses, scores risk, and guides or applies fixes.</p>
+  <div class="grid rv">
+   <div class="card" data-info="whitehat" tabindex="0"><i>🛡️</i><h3>White-Hat Only</h3><p>Built for authorized testing. Role-based access separates Red and Blue team duties.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="automation" tabindex="0"><i>⚙️</i><h3>Automation First</h3><p>One input, full pipeline: recon, scanning, risk scoring, remediation and reporting.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="risk" tabindex="0"><i>📊</i><h3>Risk Aware</h3><p>Findings are mapped to CWE, OWASP Top 10:2025 and MITRE for clear prioritization.</p><span class="more mono">VIEW DETAILS ›</span></div>
+  </div></div></section>
+
+ <section class="page" id="features"><div class="sec">
+  <h2 class="rv">THE <span>ARSENAL</span></h2>
+  <p class="lead rv">Everything below is already implemented and covered by automated regression tests. Click any box for details.</p>
+  <div class="grid rv">
+   <div class="card" data-info="access" tabindex="0"><i>🔓</i><h3>Access Control</h3><p>IDOR, SSRF, mass assignment, broken function-level authorization, verb tampering.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="injection" tabindex="0"><i>💉</i><h3>Injection Family</h3><p>SQLi, SSTI, LDAP, XXE, CRLF, XPath and host header injection.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="auth" tabindex="0"><i>🔑</i><h3>Auth Failures</h3><p>JWT weak secrets, default credentials, MFA and OAuth weaknesses, session fixation.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="crypto" tabindex="0"><i>🔐</i><h3>Cryptography</h3><p>TLS protocols and ciphers, HSTS, cookie flags, weak tokens, exposed key material.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="supply" tabindex="0"><i>📦</i><h3>Supply Chain</h3><p>PHP CVE fingerprinting, vulnerable JS libraries, CMS versions, typosquatting.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="advanced" tabindex="0"><i>🌐</i><h3>Advanced Web</h3><p>Request smuggling, cache poisoning, race conditions, prototype pollution, takeover.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="remediation" tabindex="0"><i>🛠️</i><h3>Auto Remediation</h3><p>Guided fixes with approval, rollback and a knowledge base for every finding type.</p><span class="more mono">VIEW DETAILS ›</span></div>
+   <div class="card" data-info="soc" tabindex="0"><i>📡</i><h3>SOC Analyst</h3><p>Detection engine, alert workflow, response playbooks and email notifications.</p><span class="more mono">VIEW DETAILS ›</span></div>
+  </div></div></section>
+
+ <section class="page" id="workflow"><div class="sec">
+  <h2 class="rv">HOW IT <span>WORKS</span></h2>
+  <p class="lead rv">A simple flow for the user, a deep pipeline behind it.</p>
+  <div class="steps rv">
+   <div class="step"><div><b>Enter Target</b><span>Provide the IP or host of the system you are authorized to test.</span></div></div>
+   <div class="step"><div><b>Recon and Scan</b><span>Ports, services and web application checks run automatically.</span></div></div>
+   <div class="step"><div><b>Score and Map</b><span>Each finding gets a risk score and CWE, OWASP and MITRE mapping.</span></div></div>
+   <div class="step"><div><b>Remediate</b><span>Approve guided fixes, apply them, and roll back if needed.</span></div></div>
+   <div class="step"><div><b>Report</b><span>Professional PDF report with roadmap and attack path view.</span></div></div>
+  </div></div></section>
+
+ <section class="page" id="team"><div class="sec">
+  <div class="founder">
+   <div class="rv">
+    <div class="photo">
+     <img src="/static/bilal.jpg" alt="Mohammad Talha Bilal" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+     <div class="ph">TB</div>
+    </div>
+   </div>
+   <div>
+    <span class="role mono rv">FOUNDER &amp; CEO</span>
+    <h2 class="rv">Mohammad Talha <span>Bilal</span></h2>
+    <div class="roles mono rv">LEAD PENETRATION TESTER &nbsp;·&nbsp; SECURITY SOFTWARE DEVELOPER &nbsp;·&nbsp; PLATFORM ARCHITECT</div>
+    <p class="lead rv">Mohammad Talha Bilal is the founder and CEO of AutoPwn Platform. He designed and built the platform end to end, from the automated scanning pipeline and risk engine to the remediation workflow and the SOC module, while personally leading its offensive security testing. His work sits where penetration testing meets software engineering: finding real weaknesses, and building the systems that fix them.</p>
+    <div class="mailline rv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=talhabajwah9@gmail.com" target="_blank" rel="noopener noreferrer">talhabajwah9@gmail.com</a></div>
+    <div class="btns rv">
+     <a class="btn p" href="https://www.linkedin.com/in/mohammad-talha-bilal" target="_blank" rel="noopener noreferrer">LINKEDIN</a>
+     <a class="btn" href="https://github.com/Bilal-Bajwah" target="_blank" rel="noopener noreferrer">GITHUB</a>
+    </div>
+   </div>
+  </div>
+
+  <div class="xp rv">
+   <div>
+    <h4 class="mono">EXPERIENCE</h4>
+    <div class="tl">
+     <div class="tli">
+      <h3>Offensive Security &amp; Vulnerability Assessment Intern</h3>
+      <div class="co mono">THE ARZENS (PRIVATE) LIMITED</div>
+      <div class="dt mono">12 WEEKS &nbsp;·&nbsp; JUL - SEP 2026</div>
+      <p>Completed a structured 12-week internship focused on offensive security and vulnerability assessment.</p>
+     </div>
+     <div class="tli">
+      <h3>Penetration Tester Intern</h3>
+      <div class="co mono">TECHBIZ ACADEMY</div>
+      <div class="dt mono">2 MONTHS</div>
+      <p>Two-month internship working as a penetration tester.</p>
+     </div>
+     <div class="tli">
+      <h3>Cybersecurity Intern (Remote)</h3>
+      <div class="co mono">MIRA FUTURE TECH VISION PVT LTD</div>
+      <div class="dt mono">REMOTE INTERNSHIP</div>
+      <p>Built a Password Strength Checker, an IP Scanner and an Automated Log Monitor in Python. Ranked 4th among the internship cohort.</p>
+     </div>
+    </div>
+   </div>
+   <div>
+    <h4 class="mono">CERTIFICATIONS</h4>
+    <div class="certs">
+     <div class="cert"><i>🏅</i><div><b>Offensive Security &amp; Vulnerability Assessment Internship</b><span>The Arzens (Private) Limited</span></div></div>
+     <div class="cert"><i>🏅</i><div><b>Internship Certificate</b><span>Mira Future Tech Vision Pvt Ltd</span></div></div>
+    </div>
+    <div class="sub2 mono">TRAINING</div>
+    <div class="certs">
+     <div class="cert"><i>🎯</i><div><b>CEH-Aligned Security Training (2 months)</b><span>SAM Community: OSINT, enumeration, Nmap, Nessus, Wireshark, Ettercap, Metasploit fundamentals</span></div></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="crew rv">
+   <h4 class="mono">CORE TEAM</h4>
+   <div class="mgrid">
+    <div class="mcard" id="member-usman">
+     <div class="mphoto">
+      <img src="/static/team/usman.jpg" alt="Mohammad Usman Allam" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="ph">MU</div>
+     </div>
+     <div>
+      <span class="role mono">DEVELOPER &amp; PROJECT ASSISTANT</span>
+      <h3>Mohammad Usman <span>Allam</span></h3>
+      <p>Mohammad Usman Allam is a developer and project assistant on the AutoPwn Platform team. He contributes to the development of platform features, supports the testing of the scanning and reporting workflow, and helps validate scan results so that the findings presented to users are accurate and dependable. He also maintains the project documentation, keeping the platform well organized and straightforward for the team to build upon. Combining careful attention to detail with a steady commitment to quality, he helps the core team deliver a reliable and professional security product.</p>
+      <div class="mailline"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=usmanallam76@gmail.com" target="_blank" rel="noopener noreferrer">usmanallam76@gmail.com</a></div>
+      <div class="btns">
+       <a class="btn p" href="https://www.linkedin.com/in/usman-mian-935a84453" target="_blank" rel="noopener noreferrer">LINKEDIN</a>
+       <a class="btn" href="https://github.com/mianallam" target="_blank" rel="noopener noreferrer">GITHUB</a>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div></section>
+
+ <section class="page" id="contact"><div class="sec">
+  <div class="cgrid">
+   <div>
+    <div class="kick mono rv">SECURE CHANNEL</div>
+    <h2 class="rv">Report a Concern or <span>Reach Out</span></h2>
+    <p class="lead rv">Have a complaint, a security report or a question about AutoPwn Platform? Send it through this form. Every message is delivered directly to our inbox.</p>
+    <form id="cform" class="rv" novalidate autocomplete="off">
+     <div class="frow">
+      <div><label for="cname">NAME</label><input id="cname" maxlength="80" placeholder="Enter your name"></div>
+      <div><label for="cemail">EMAIL</label><input id="cemail" type="email" maxlength="254" placeholder="Enter your email"></div>
+     </div>
+     <label for="ccat">TYPE</label>
+     <select id="ccat"><option>Complaint</option><option>Security Issue Report</option><option>Feedback</option><option>Business Inquiry</option></select>
+     <label for="cmsg">MESSAGE</label>
+     <textarea id="cmsg" maxlength="3000" placeholder="Describe your complaint or concern in detail"></textarea>
+     <input id="chp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+     <div class="fact">
+      <button class="btn p" id="fbtn" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>TRANSMIT</button>
+      <span id="fstat" class="mono"></span>
+     </div>
+    </form>
+   </div>
+   <div class="rv">
+    <div class="chan">
+     <h3>Direct Channels</h3>
+     <div class="crow"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></div>
+      <div><small class="mono">CALL US</small><a href="tel:+923702192005">+92 370 2192005</a></div></div>
+     <div class="crow"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <div><small class="mono">EMAIL US</small><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=talhabajwah9@gmail.com" target="_blank" rel="noopener noreferrer">talhabajwah9@gmail.com</a></div></div>
+     <div class="crow"><div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      <div><small class="mono">VISIT US</small><span class="v">Pakistan</span></div></div>
+     <hr>
+     <div class="live"><span class="dot"></span><span>Secure channel active. Messages are delivered straight to the founder's inbox.</span></div>
+     <div class="note">Security notice: never include passwords, private keys or session tokens in your message. For a vulnerability report, describe the issue and the affected URL only.</div>
+    </div>
+   </div>
+  </div>
+ </div></section>
+</main>
+
+<div class="term mono"><div>&gt; security.init()</div><div>&gt; status: <em>ACTIVE</em></div><div id="tl">&gt; monitoring...</div></div>
+<div class="shint mono">SCROLL ↓</div>
+<div id="dots"></div>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="shutter"></div>
+
+<script>
+// ================= details shown in the popup boxes =================
+const INFO={
+ whitehat:{icon:"🛡️",title:"White-Hat Only",
+  sum:"AutoPwn is built for authorized security testing inside one organization. Safety and accountability are part of the design, not an afterthought.",
+  items:["Single-organization deployment with strictly white-hat use","Role-based access control that separates Red team and Blue team duties","Admin two-factor authentication with recovery codes","Kill switch control for stopping platform activity","Defensive focus: the platform reports and remediates instead of exploiting"],
+  how:"Every action runs under a user role, so only the right people can scan, approve fixes or change settings.",
+  tags:["RBAC","2FA","KILL SWITCH"]},
+ automation:{icon:"⚙️",title:"Automation First",
+  sum:"The user only enters a target. The platform runs the complete assessment pipeline without manual tool juggling.",
+  items:["Recon: host discovery, open ports and service detection","Web application scanner with 45+ attack checks","Automatic risk scoring of every finding","Remediation guidance generated for each finding type","Professional PDF report produced at the end"],
+  how:"One input replaces hours of running separate tools and copying results between them.",
+  tags:["RECON","SCANNER","REPORTS"]},
+ risk:{icon:"📊",title:"Risk Aware",
+  sum:"A long list of findings is not useful unless it is prioritized. AutoPwn explains how serious each issue is and why.",
+  items:["Mapping to CWE, OWASP Top 10:2025 and MITRE ATT&CK","Compliance mapping to NIST, ISO and PCI controls","Risk scoring that considers verification strength and user role","Attack path graph showing remediation actions and remaining exposure","Estimated financial impact notes in generated reports"],
+  how:"Teams can fix the highest-risk problems first and show auditors exactly which standards are affected.",
+  tags:["CWE","OWASP 2025","MITRE","NIST / ISO / PCI"]},
+ access:{icon:"🔓",title:"Access Control",
+  sum:"Detects flaws that let a user reach data or functions they should never touch. Broken Access Control is the top category in the OWASP Top 10.",
+  items:["SSRF: cloud metadata endpoints of multiple providers, obfuscated IP formats, protocol smuggling, JSON-body and header-based injection","IDOR / BOLA: object references in query strings and URL paths, tested with login state in mind","Mass assignment: privileged fields sent through form, JSON, PUT and PATCH requests","Broken function-level authorization: privileged functions reachable by normal users","HTTP verb tampering: protections bypassed by switching the request method"],
+  how:"Each finding is scored, mapped to CWE and OWASP, and linked to a ready remediation guide.",
+  tags:["OWASP A01","CWE-639","CWE-918","CWE-915"]},
+ injection:{icon:"💉",title:"Injection Family",
+  sum:"Finds places where untrusted input is interpreted as code or commands by a back-end interpreter.",
+  items:["SQL injection","Server-side template injection (SSTI) with false-positive protection","LDAP injection and XPath injection","XML external entity (XXE) processing","CRLF / header injection","Host header injection, including password-reset link poisoning"],
+  how:"Injection flaws can expose whole databases or give attackers code execution, so they are tested with multiple payload styles per input.",
+  tags:["OWASP A05","CWE-89","CWE-1336","CWE-611","CWE-93"]},
+ auth:{icon:"🔑",title:"Auth Failures",
+  sum:"Checks whether login, sessions and identity features can be bypassed or abused.",
+  items:["JWT weak signing secrets","Default credentials on login pages","User enumeration through different error messages","Missing brute-force protection and rate limiting","Session fixation","OAuth misconfiguration and MFA bypass","Weak password hashing and predictable password-reset tokens"],
+  how:"Authentication is the front door of an application, so a single weakness here can expose every account.",
+  tags:["OWASP A07","CWE-384","CWE-307","CWE-1392"]},
+ crypto:{icon:"🔐",title:"Cryptography",
+  sum:"Verifies that data in transit and session secrets are protected with modern, correctly configured cryptography.",
+  items:["TLS certificate validation","TLS protocol versions and weak cipher suites","HSTS policy presence and strength","Cookie flags: Secure, HttpOnly, SameSite","Insecure transport and mixed content","Weak or predictable session tokens","Exposed private keys and key material"],
+  how:"Weak crypto lets attackers read or modify traffic, so each issue comes with exact configuration fixes.",
+  tags:["OWASP A04","CWE-327","CWE-319","CWE-614"]},
+ supply:{icon:"📦",title:"Supply Chain",
+  sum:"Old or tampered third-party components are an easy way in. This group finds them before attackers do.",
+  items:["PHP version fingerprinting against known 2026 CVEs","Vulnerable JavaScript libraries detected by version","Server banners and end-of-life web server software","CMS version and end-of-life detection","Exposed dependency manifests","Typosquatted dependency names","Subdomain takeover through dangling DNS records","Exposed CI/CD configuration files"],
+  how:"The scanner compares detected versions with its internal vulnerability data and reports what needs updating first.",
+  tags:["OWASP A03","CWE-1104","CVE FINGERPRINTING"]},
+ advanced:{icon:"🌐",title:"Advanced Web",
+  sum:"Modern, harder-to-find attack classes that basic scanners usually skip.",
+  items:["HTTP request smuggling","Web cache poisoning and web cache deception","Race conditions","Prototype pollution","Clickjacking","GraphQL introspection exposure and API versioning exposure","Workflow step-skip and price or quantity manipulation","Cloud storage misconfiguration, DNS zone transfer, Docker misconfiguration","Prompt injection and LLM output injection for AI-powered endpoints"],
+  how:"These checks cover business-logic and infrastructure weaknesses that traditional vulnerability lists often miss.",
+  tags:["CWE-444","CWE-362","CWE-1321","CWE-1021"]},
+ remediation:{icon:"🛠️",title:"Auto Remediation",
+  sum:"Finding a problem is half the job. AutoPwn also tells you how to fix it and manages the fix safely.",
+  items:["Knowledge base with fix guidance for all 85 finding types","Approval workflow: apply, reject and roll back changes","Idempotent actions, so repeating a fix is safe","Remediation roadmap inside the PDF report","Priority order based on risk score"],
+  how:"Each finding links to explanation, fix steps and verification advice, so the fix is clear even for non-experts.",
+  tags:["KNOWLEDGE BASE","ROLLBACK","ROADMAP"]},
+ soc:{icon:"📡",title:"SOC Analyst",
+  sum:"A defensive operations layer that watches platform activity and helps analysts respond.",
+  items:["Detection engine for suspicious activity","Alert workflow with a dedicated SOC dashboard tab","Response playbooks in monitor mode or active mode (suspend account, request fix)","SMTP email notifications with console fallback","Background scheduler for automatic checks","SOC reports with charts and JSON / CSV export","Admin two-factor authentication and kill switch"],
+  how:"Alerts move through a clear workflow, so nothing important is lost and every response is traceable.",
+  tags:["DETECTION","PLAYBOOKS","SMTP","2FA"]}
+};
+
+// ================= popup =================
+const modal=document.getElementById('modal'),mb=document.getElementById('mbox');
+let modalOpen=false;
+function openInfo(k){
+  const d=INFO[k]; if(!d)return;
+  mb.innerHTML='<button class="x" aria-label="Close">✕</button><div class="mi">'+d.icon+'</div><h3>'+d.title+'</h3>'
+   +'<p class="ms">'+d.sum+'</p><h4 class="mono">WHAT IT COVERS</h4><ul>'+d.items.map(i=>'<li>'+i+'</li>').join('')+'</ul>'
+   +'<h4 class="mono">WHY IT MATTERS</h4><p class="ms">'+d.how+'</p><div style="margin-top:18px">'+d.tags.map(t=>'<span class="tag mono">'+t+'</span>').join('')+'</div>';
+  mb.querySelector('.x').onclick=closeInfo;
+  modal.classList.add('on'); modalOpen=true; mb.scrollTop=0;
+}
+function closeInfo(){modal.classList.remove('on');modalOpen=false;}
+modal.addEventListener('click',e=>{if(e.target===modal)closeInfo();});
+document.querySelectorAll('[data-info]').forEach(c=>{
+  c.onclick=()=>openInfo(c.dataset.info);
+  c.onkeydown=e=>{if(e.key==='Enter')openInfo(c.dataset.info);};
+});
+
+// ================= tab switching (shutter effect) =================
+const sh=document.getElementById('shutter');
+for(let i=0;i<7;i++){const d=document.createElement('div');d.style.transitionDelay=(i*0.04)+'s';sh.appendChild(d);}
+const order=['home','about','features','workflow','team','contact'];
+const labels={home:'HOME',about:'ABOUT',features:'FEATURES',workflow:'WORKFLOW',team:'TEAM',contact:'CONTACT'};
+const pages=[...document.querySelectorAll('.page')], links=[...document.querySelectorAll('nav a')];
+const dotsBox=document.getElementById('dots');
+order.forEach(id=>{const b=document.createElement('button');b.dataset.l=labels[id];b.dataset.p=id;b.onclick=()=>go(id);dotsBox.appendChild(b);});
+const dots=[...dotsBox.children];
+let cur=null,busy=false;
+function show(id,fromBottom){
+  pages.forEach(p=>p.classList.toggle('on',p.id===id));
+  links.forEach(a=>a.classList.toggle('on',a.dataset.p===id));
+  dots.forEach(d=>d.classList.toggle('on',d.dataset.p===id));
+  const home=(id==='home');
+  document.querySelector('.hood').style.display=home?'block':'none';
+  document.querySelector('.term').style.display=home?'block':'none';
+  document.querySelector('.shint').style.display=home?'block':'none';
+  const p=document.getElementById(id); p.scrollTop=fromBottom?p.scrollHeight:0;
+  cur=id; if(home)countUp();
+}
+function go(id){
+  if(busy||id===cur)return; busy=true;
+  const up=order.indexOf(id)<order.indexOf(cur);
+  sh.className='in';
+  setTimeout(()=>{show(id,up);history.replaceState(null,'','#'+id);sh.className='out';
+    setTimeout(()=>{sh.className='';busy=false;},520);},520);
+}
+function step(d){const i=order.indexOf(cur)+d;if(i>=0&&i<order.length)go(order[i]);}
+links.forEach(a=>a.onclick=()=>go(a.dataset.p));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(order.includes(h))go(h);});
+
+// ================= scroll to change tab =================
+const pg=()=>document.getElementById(cur);
+const atBottom=p=>p.scrollTop+p.clientHeight>=p.scrollHeight-3;
+const atTop=p=>p.scrollTop<=0;
+let acc=0,lastWheel=0,gestureOK=false;
+addEventListener('wheel',e=>{
+  const now=Date.now(),gap=now-lastWheel;lastWheel=now;
+  if(busy||modalOpen){gestureOK=false;acc=0;return;}
+  if(e.target.closest&&e.target.closest('textarea,select'))return;
+  const p=pg(),down=e.deltaY>0;
+  if(gap>250){gestureOK=(down&&atBottom(p))||(!down&&atTop(p));acc=0;}  // new gesture must START at the page edge
+  if(!gestureOK)return;
+  acc+=Math.abs(e.deltaY);
+  if(acc>80){acc=0;gestureOK=false;step(down?1:-1);}
+},{passive:true});
+let ty=0,tb=false,tt=false;
+addEventListener('touchstart',e=>{ty=e.touches[0].clientY;const p=pg();tb=atBottom(p);tt=atTop(p);},{passive:true});
+addEventListener('touchend',e=>{
+  if(busy||modalOpen)return;
+  const dy=ty-e.changedTouches[0].clientY;
+  if(dy>70&&tb)step(1);else if(dy<-70&&tt)step(-1);
+},{passive:true});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeInfo();return;}
+  if(busy||modalOpen||e.repeat)return;
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  const dn=(e.key==='ArrowDown'||e.key==='PageDown'),upk=(e.key==='ArrowUp'||e.key==='PageUp');
+  if(!dn&&!upk)return;
+  const p=pg();
+  if(dn&&atBottom(p))step(1);else if(upk&&atTop(p))step(-1);
+});
+
+// ================= counters / terminal =================
+function countUp(){
+  document.querySelectorAll('[data-n]').forEach(el=>{
+    const t=+el.dataset.n,s=el.dataset.s||'+';let v=0;
+    const iv=setInterval(()=>{v+=Math.max(1,Math.ceil(t/40));if(v>=t){v=t;clearInterval(iv);}el.textContent=v+s;},30);
+  });
+}
+const msgs=['> monitoring...','> scanning ports...','> analysing findings...','> risk score updated','> remediation ready'];
+let mi=0;setInterval(()=>{mi=(mi+1)%msgs.length;document.getElementById('tl').textContent=msgs[mi];},2200);
+
+// ================= background canvas: skyline + network =================
+const cv=document.getElementById('bg'),cx=cv.getContext('2d');let W,H,bl=[],pt=[];
+function init(){
+  W=cv.width=innerWidth;H=cv.height=innerHeight;bl=[];
+  for(let x=0;x<W;){const w=40+Math.random()*80,h=H*(.25+Math.random()*.5);
+    const win=[];for(let wy=H-h+14;wy<H-30;wy+=16)for(let wx=x+8;wx<x+w-10;wx+=14)if(Math.random()<.35)win.push([wx,wy,Math.random()]);
+    bl.push({x,w,h,win});x+=w+Math.random()*10;}
+  pt=Array.from({length:Math.min(90,W/16)},()=>({x:Math.random()*W,y:Math.random()*H*.8,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4}));
+}
+function draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#030913');g.addColorStop(.6,'#06202c');g.addColorStop(1,'#04070d');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  bl.forEach(b=>{
+    cx.fillStyle='rgba(4,12,22,.88)';cx.fillRect(b.x,H-b.h,b.w,b.h);
+    cx.strokeStyle='rgba(0,229,255,.10)';cx.strokeRect(b.x,H-b.h,b.w,b.h);
+    b.win.forEach(w=>{const on=Math.sin(t/1400+w[2]*60)>.2;
+      cx.fillStyle=on?(w[2]>.8?'rgba(255,42,109,.7)':'rgba(0,229,255,.55)'):'rgba(0,229,255,.05)';cx.fillRect(w[0],w[1],6,8);});
+  });
+  pt.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H*.8)p.vy*=-1;
+    cx.fillStyle='rgba(0,229,255,.8)';cx.fillRect(p.x,p.y,2,2);});
+  for(let i=0;i<pt.length;i++)for(let j=i+1;j<pt.length;j++){
+    const dx=pt[i].x-pt[j].x,dy=pt[i].y-pt[j].y,d=dx*dx+dy*dy;
+    if(d<9000){cx.strokeStyle='rgba(0,229,255,'+(.18*(1-d/9000))+')';cx.beginPath();cx.moveTo(pt[i].x,pt[i].y);cx.lineTo(pt[j].x,pt[j].y);cx.stroke();}}
+  requestAnimationFrame(draw);
+}
+addEventListener('resize',init);init();requestAnimationFrame(draw);
+(function(){
+  const cf=document.getElementById('cform');if(!cf)return;
+  const st=document.getElementById('fstat'),btn=document.getElementById('fbtn');
+  function say(t,c){st.textContent=t;st.className='mono '+(c||'');}
+  cf.addEventListener('submit',async function(e){
+    e.preventDefault();
+    const body={name:document.getElementById('cname').value.trim(),
+      email:document.getElementById('cemail').value.trim(),
+      category:document.getElementById('ccat').value,
+      message:document.getElementById('cmsg').value.trim(),
+      website:document.getElementById('chp').value};
+    if(body.name.length<2){say('Please enter your name.','err');return;}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(body.email)){say('Please enter a valid email address.','err');return;}
+    if(body.message.length<10){say('Please write at least 10 characters.','err');return;}
+    btn.disabled=true;say('Transmitting...','');
+    try{
+      const r=await fetch('/contact/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json().catch(function(){return {};});
+      if(r.ok&&j.ok){say(j.message||'Message transmitted.','ok');cf.reset();}
+      else{say(j.error||'Could not send the message. Please try again.','err');}
+    }catch(err){say('Network error. Please try again.','err');}
+    btn.disabled=false;
+  });
+})();
+const h0=location.hash.slice(1);show(order.includes(h0)?h0:'home');
+</script>
+</body>
+</html>

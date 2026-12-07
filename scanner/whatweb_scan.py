@@ -1,3 +1,5 @@
+"""WhatWeb technology fingerprinting for discovered web ports."""
+
 import subprocess
 import json
 import logging
@@ -7,8 +9,23 @@ logger = logging.getLogger(__name__)
 WEB_PORTS = {80, 443, 8000, 8080, 8443, 8888}
 
 
-def is_web_port(port):
-    return port in WEB_PORTS
+def is_web_port(port, target_ip=None, timeout=2):
+    """True for known web ports, or (when target_ip is given) any port that
+    actually answers an HTTP/HTTPS request. This catches custom app ports
+    (3000, 5000, etc.) that nmap sometimes misidentifies by service name."""
+    if port in WEB_PORTS:
+        return True
+    if target_ip is None:
+        return False
+    for scheme in ("http", "https"):
+        try:
+            import requests
+            requests.get(f"{scheme}://{target_ip}:{port}/",
+                         timeout=timeout, verify=False)
+            return True
+        except Exception:
+            continue
+    return False
 
 
 def run_whatweb_scan(target_ip, port, timeout=30):
@@ -53,3 +70,8 @@ def run_whatweb_scan(target_ip, port, timeout=30):
         })
 
     return parsed
+
+
+if __name__ == "__main__":
+    print("[+] ./scanner/whatweb_scan.py loaded successfully")
+    print("Available functions/classes:", [x for x in dir() if not x.startswith("_")])

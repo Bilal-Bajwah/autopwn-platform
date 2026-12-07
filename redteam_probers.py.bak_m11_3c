@@ -1,0 +1,255 @@
+"""Part 11.3 Batch 1 - Live, allow-listed, non-destructive confirmation
+probers. Called ONLY from redteam_plan.run_plan_item, which already calls
+redteam_guard.check(technique_id, target) before invoking any prober here.
+Each prober re-asserts allow-list membership itself (defense in depth) in
+case a future code path ever calls one of these directly.
+
+DRY_RUN (env var REDTEAM_DRY_RUN=1) simulates without touching the real
+target -- safe for demos.
+
+Every probe uses a short timeout with exactly one retry on network error,
+then reports status="error" -- it never hangs or crashes run_plan_item.
+"""
+import json
+import os
+import time
+from datetime import datetime, timezone
+
+import requests
+
+import redteam_catalog
+
+DEFAULT_TIMEOUT = 8
+RETRY_DELAY = 1.0
+# Not yet consumed anywhere: no bulk "run every item in a plan" loop exists
+# yet, only single-item run_plan_item(). A future bulk runner should
+# time.sleep(redteam_probers.INTER_PROBE_DELAY) between calls.
+INTER_PROBE_DELAY = float(os.environ.get("REDTEAM_INTER_PROBE_DELAY", "1.0"))
+
+PROBER_STATUS = {
+    "sqli_error_confirm": "implemented",
+    "nosqli_confirm": "implemented",
+    "mass_assignment_confirm": "implemented",
+    "exposed_file_head_confirm": "implemented",
+    "sqli_boolean_confirm": "planned",
+    "sqli_timing_confirm": "planned",
+    "cmdi_marker_confirm": "planned",
+    "ssti_marker_confirm": "planned",
+    "idor_safe_probe": "planned",
+    "ssrf_safe_target_confirm": "planned",
+    "jwt_alg_none_confirm": "planned",
+    "version_banner_confirm": "planned",
+}
+
+
+def _dry_run():
+    return os.environ.get("REDTEAM_DRY_RUN", "0") == "1"
+
+
+def _assert_allowed(technique_id):
+    """Defense in depth: redteam_guard.check already enforced this before
+    the prober was called; this assert catches any future code path that
+    forgets the guard."""
+    assert redteam_catalog.is_allowed(technique_id), (
+        f"{technique_id} is not on the non-destructive allow-list -- "
+        "refusing to probe even though this function was invoked directly"
+    )
+
+
+def _evidence(request_summary, response_signature, matched_pattern, confidence, extra=None):
+    e = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "request_summary": request_summary,
+        "response_signature": response_signature,
+        "matched_pattern": matched_pattern,
+        "confidence": confidence,
+    }
+    if extra:
+        e.update(extra)
+    return json.dumps(e)
+
+
+def _parse_target_detail(target_detail):
+    parts = {}
+    for chunk in (target_detail or "").split():
+        if "=" in chunk:
+            k, _, v = chunk.partition("=")
+            parts[k] = v
+    return parts
+
+
+def _get_with_retry(url, timeout=DEFAULT_TIMEOUT, retries=1, **kwargs):
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            return requests.get(url, timeout=timeout, **kwargs), None
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last_err = str(e)
+            if attempt < retries:
+                time.sleep(RETRY_DELAY)
+    return None, last_err
+
+
+def _post_with_retry(url, timeout=DEFAULT_TIMEOUT, retries=1, **kwargs):
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            return requests.post(url, timeout=timeout, **kwargs), None
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last_err = str(e)
+            if attempt < retries:
+                time.sleep(RETRY_DELAY)
+    return None, last_err
+
+
+def _head_with_retry(url, timeout=DEFAULT_TIMEOUT, retries=1):
+    """HEAD first; if the server errors on HEAD (some servers don't
+    implement it), fall back to a streamed GET that never reads the body."""
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            return requests.head(url, timeout=timeout, allow_redirects=False), None
+        except (requests.Timeout, requests.ConnectionError):
+            try:
+                resp = requests.get(url, timeout=timeout, allow_redirects=False, stream=True)
+                resp.close()
+                return resp, None
+            except (requests.Timeout, requests.ConnectionError) as e:
+                last_err = str(e)
+                if attempt < retries:
+                    time.sleep(RETRY_DELAY)
+    return None, last_err
+
+
+_SQL_ERROR_SIGNATURES = (
+    "sql syntax", "mysql_fetch", "ora-01756", "sqlite3.operationalerror",
+    "unclosed quotation mark", "pg::syntaxerror", "warning: pg_",
+)
+
+
+def sqli_error_confirm(target, target_detail, target_url):
+    """[Batch 1] Confirms "SQL Injection (error-based)".
+
+    Non-destructive: ONE read-only GET against the stored target_url
+    (the exact URL the scanner's original payload hit), checking for a
+    database error signature in the body. No write/mutation of any kind.
+    """
+    _assert_allowed("sqli_error_confirm")
+    if not target_url:
+        return "inconclusive", _evidence(
+            "no target_url stored for this finding (pre-11.3a scan data)", "", "", "low")
+    if _dry_run():
+        return "inconclusive", _evidence(
+            f"DRY_RUN: would GET {target_url}", "simulated", "", "low", {"dry_run": True})
+
+    resp, err = _get_with_retry(target_url, allow_redirects=False)
+    if err:
+        return "error", _evidence(f"GET {target_url}", "", "", "low", {"error": err})
+
+    body = (resp.text or "").lower()
+    for sig in _SQL_ERROR_SIGNATURES:
+        if sig in body:
+            return "confirmed", _evidence(
+                f"GET {target_url}",
+                f"HTTP {resp.status_code}, {len(resp.content)} bytes", sig, "high")
+    return "not_confirmed", _evidence(
+        f"GET {target_url}", f"HTTP {resp.status_code}, {len(resp.content)} bytes", "", "medium")
+
+
+def nosqli_confirm(target, target_detail, target_url):
+    """[Batch 1] Confirms "NoSQL Injection".
+
+    Non-destructive: ONE read-only GET re-hitting the stored target_url,
+    checking for a Mongo/NoSQL error surfaced in the body (same signal the
+    scanner itself used to flag it).
+    """
+    _assert_allowed("nosqli_confirm")
+    if not target_url:
+        return "inconclusive", _evidence(
+            "no target_url stored for this finding (pre-11.3a scan data)", "", "", "low")
+    if _dry_run():
+        return "inconclusive", _evidence(
+            f"DRY_RUN: would GET {target_url}", "simulated", "", "low", {"dry_run": True})
+
+    resp, err = _get_with_retry(target_url, allow_redirects=False)
+    if err:
+        return "error", _evidence(f"GET {target_url}", "", "", "low", {"error": err})
+
+    body = (resp.text or "").lower()
+    if "error" in body and "mongo" in body:
+        return "confirmed", _evidence(
+            f"GET {target_url}", f"HTTP {resp.status_code}", "mongo error surfaced", "high")
+    return "not_confirmed", _evidence(f"GET {target_url}", f"HTTP {resp.status_code}", "", "medium")
+
+
+def mass_assignment_confirm(target, target_detail, target_url):
+    """[Batch 1] Confirms "Mass Assignment (...)".
+
+    Non-destructive: ONE baseline JSON POST and ONE JSON POST with the
+    original extra privileged field (never PUT/PATCH/DELETE here, to
+    minimize side effects on the live target). Confirms only if the extra
+    field is echoed back distinctly from the baseline response.
+    """
+    _assert_allowed("mass_assignment_confirm")
+    if not target_url:
+        return "inconclusive", _evidence(
+            "no target_url stored for this finding (pre-11.3a scan data)", "", "", "low")
+
+    parts = _parse_target_detail(target_detail)
+    key = parts.get("param", "role")
+
+    if _dry_run():
+        return "inconclusive", _evidence(
+            f"DRY_RUN: would POST {target_url} with extra field '{key}'",
+            "simulated", "", "low", {"dry_run": True})
+
+    base_fields = {"username": "autopwn_probe_user", "email": "autopwn_probe@example.com"}
+    baseline, err = _post_with_retry(target_url, json=base_fields)
+    if err:
+        return "error", _evidence(f"POST {target_url}", "", "", "low", {"error": err})
+
+    payload = dict(base_fields, **{key: "admin"})
+    resp, err = _post_with_retry(target_url, json=payload)
+    if err:
+        return "error", _evidence(f"POST {target_url}", "", "", "low", {"error": err})
+
+    baseline_body = (baseline.text or "").lower()
+    body = (resp.text or "").lower()
+    if key.lower() in body and key.lower() not in baseline_body:
+        return "confirmed", _evidence(
+            f"POST {target_url} (field={key})",
+            f"HTTP {resp.status_code}, {len(resp.content)} bytes",
+            f"'{key}' echoed back, absent from baseline", "high")
+    return "not_confirmed", _evidence(
+        f"POST {target_url} (field={key})",
+        f"HTTP {resp.status_code}, {len(resp.content)} bytes", "", "medium")
+
+
+def exposed_file_head_confirm(target, target_detail, target_url):
+    """[Batch 1] Confirms "Sensitive file exposed: <path>" and "CI/CD
+    Pipeline Configuration Exposed".
+
+    Non-destructive: a single HEAD (falling back to a streamed, unread GET
+    if the server rejects HEAD) against the stored target_url. Only checks
+    status code and Content-Length -- never downloads or stores the actual
+    file content.
+    """
+    _assert_allowed("exposed_file_head_confirm")
+    if not target_url:
+        return "inconclusive", _evidence(
+            "no target_url stored for this finding (pre-11.3a scan data)", "", "", "low")
+    if _dry_run():
+        return "inconclusive", _evidence(
+            f"DRY_RUN: would HEAD {target_url}", "simulated", "", "low", {"dry_run": True})
+
+    resp, err = _head_with_retry(target_url)
+    if err:
+        return "error", _evidence(f"HEAD {target_url}", "", "", "low", {"error": err})
+
+    content_length = resp.headers.get("Content-Length")
+    size_desc = f"{content_length} bytes (Content-Length)" if content_length else "size unknown"
+    if resp.status_code == 200:
+        return "confirmed", _evidence(
+            f"HEAD {target_url}", f"HTTP 200, {size_desc}", "status=200", "high")
+    return "not_confirmed", _evidence(
+        f"HEAD {target_url}", f"HTTP {resp.status_code}, {size_desc}", "", "medium")

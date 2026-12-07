@@ -1,0 +1,52 @@
+{
+  "total_pipelines": 1,
+  "success": 1,
+  "failed": 0,
+  "step_failures": 0,
+  "total_time": 573.5109860897064,
+  "by_step": {
+    "nmap": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 14.7018141746521
+    },
+    "whatweb": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 7.029878854751587
+    },
+    "nikto": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 299.91420578956604
+    },
+    "webvuln": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 0.0072362422943115234
+    },
+    "os_detect": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 81.58757472038269
+    },
+    "nse": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 1.9253792762756348
+    },
+    "masscan": {
+      "runs": 1,
+      "ok": 1,
+      "fail": 0,
+      "time": 167.63385581970215
+    }
+  },
+  "uptime": 573.5
+}

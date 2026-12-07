@@ -2,161 +2,2428 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>AutoPwn Risk Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPwn | Vulnerability Assessment and Remediation Platform</title>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', sans-serif; background: #1a1f2e; color: #e0e0e0; margin: 0; padding: 40px 20px; }
-  .container { max-width: 800px; margin: 0 auto; }
-  h1 { color: #ffffff; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
-  .card { background: #232938; border-radius: 8px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-  label { display: block; margin-bottom: 8px; color: #bbb; }
-  input[type=text] { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #444; background: #1a1f2e; color: #fff; margin-bottom: 16px; }
-  .checkbox-row { display: flex; align-items: center; margin-bottom: 16px; }
-  .checkbox-row input { margin-right: 10px; }
-  button { background: #3498db; color: white; border: none; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-size: 15px; }
-  button:hover { background: #2980b9; }
-  button:disabled { background: #555; cursor: not-allowed; }
-  #progressBox { display: none; }
-  .step { padding: 8px 0; color: #888; }
-  .step.active { color: #3498db; font-weight: bold; }
-  .step.done { color: #27ae60; }
-  #resultsBox { display: none; }
-  .tabs { display: flex; margin-bottom: 16px; }
-  .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; color: #888; }
-  .tab.active { color: #3498db; border-bottom: 2px solid #3498db; }
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
-  .btn-download { display: inline-block; background: #27ae60; color: white; padding: 10px 20px; border-radius: 4px; text-decoration: none; margin-top: 10px; }
-  .error-box { background: #e74c3c; padding: 12px; border-radius: 4px; margin-top: 10px; display: none; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root{
+  --bg:#070a13;--panel:#131a2c;--panel2:#19233a;--line:#28345a;
+  --text:#f1f4fb;--muted:#92a0c2;
+  --accent:#4f7dfb;--accent2:#8b5cf6;--accent3:#06b6d4;
+  --ok:#22d47a;--warn:#fbbf24;--bad:#f0415c;--blue:#38bdf8;--pink:#f472b6;--orange:#fb923c;
+  --shadow-sm:0 2px 10px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px rgba(0,0,0,.4);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.55);
+  --radius:16px;--radius-sm:11px;
+  --grad-accent:linear-gradient(135deg,#4f7dfb,#8b5cf6);
+  --grad-ok:linear-gradient(135deg,#22d47a,#06b6d4);
+  --grad-warn:linear-gradient(135deg,#fbbf24,#fb923c);
+  --grad-bad:linear-gradient(135deg,#f0415c,#f472b6);
+}
+*{box-sizing:border-box}
+::selection{background:rgba(79,125,251,.4)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:#3d4f85}
+body{
+  margin:0;font-family:'Inter','Segoe UI',system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 550px at 8% -8%, rgba(79,125,251,.14), transparent 55%),
+    radial-gradient(900px 500px at 95% 5%, rgba(139,92,246,.12), transparent 55%),
+    radial-gradient(800px 450px at 50% 110%, rgba(6,182,212,.08), transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text);line-height:1.55;letter-spacing:.1px;
+}
+.hidden{display:none!important}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;margin-bottom:18px;box-shadow:var(--shadow-sm);
+  transition:box-shadow .25s ease, transform .2s ease, border-color .25s ease;
+  position:relative;
+}
+.card:hover{box-shadow:var(--shadow-md);border-color:#44568f;transform:translateY(-1px)}
+.auth{width:100%;max-width:400px;box-shadow:var(--shadow-lg);border-top:3px solid transparent;
+  border-image:var(--grad-accent) 1;}
+h1{margin:0 0 4px;font-size:28px;font-weight:900;letter-spacing:-.4px;
+   background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+h2{margin:0 0 14px;font-size:19px;font-weight:800;letter-spacing:-.2px}
+h3{margin:18px 0 8px;font-size:15px;font-weight:700;color:var(--text)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+label{display:block;margin:12px 0 6px;font-size:13.5px;color:var(--muted);font-weight:600}
+input[type=text],input[type=email],input[type=password],select{
+  width:100%;padding:11px 13px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);background:rgba(7,10,19,.65);color:var(--text);
+  font-size:15px;font-family:inherit;transition:border-color .2s ease, box-shadow .2s ease;
+}
+input::placeholder{color:#60719e}
+input[type=text]:hover,input[type=email]:hover,input[type=password]:hover,select:hover{border-color:#44568f}
+input:focus,select:focus,button:focus-visible,a:focus-visible{
+  outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(79,125,251,.25);
+}
+.btn{
+  background:var(--grad-accent);color:#fff;border:0;border-radius:var(--radius-sm);
+  padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;
+  display:inline-block;box-shadow:0 4px 16px rgba(79,125,251,.35);
+  transition:filter .15s ease, transform .15s ease, box-shadow .2s ease;
+}
+.btn:hover{filter:brightness(1.12);box-shadow:0 6px 22px rgba(79,125,251,.5);transform:translateY(-2px)}
+.btn:active{transform:translateY(0);filter:brightness(.98)}
+.btn:disabled{background:#2a3350;color:#6a7493;cursor:not-allowed;filter:none;box-shadow:none;transform:none}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--text);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.05);border-color:#44568f;box-shadow:none;filter:none;transform:translateY(-1px)}
+.btn.ghost:disabled{color:#667089}
+.btn.danger{background:var(--grad-bad);box-shadow:0 4px 16px rgba(240,65,92,.35)}
+.btn.danger:hover{box-shadow:0 6px 22px rgba(240,65,92,.5)}
+.btn.small{padding:6px 14px;font-size:13px;border-radius:8px}
+.err{
+  display:none;margin:12px 0;padding:11px 13px;border-radius:var(--radius-sm);
+  background:rgba(240,65,92,.12);border:1.5px solid rgba(240,65,92,.45);color:#ffc2cd;font-size:14px;
+}
+.banner{
+  margin:12px 0;padding:11px 13px;border-radius:var(--radius-sm);
+  background:rgba(34,212,122,.1);border:1.5px solid rgba(34,212,122,.45);color:#b9ffd9;font-size:14px;
+}
+.top{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:15px 24px;background:rgba(19,26,44,.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
+  box-shadow:0 1px 0 rgba(79,125,251,.15);
+}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{
+  padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;border:1.5px solid;
+  white-space:nowrap;letter-spacing:.3px;
+}
+.badge.admin{color:#1a1206;border-color:var(--warn);background:var(--grad-warn)}
+.badge.red{color:#2a0810;border-color:var(--bad);background:var(--grad-bad)}
+.badge.blue{color:#061a26;border-color:var(--blue);background:linear-gradient(135deg,var(--blue),var(--accent3))}
+.pill{
+  padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1.5px solid;
+  white-space:nowrap;letter-spacing:.2px;
+}
+.pill.ok{color:var(--ok);border-color:var(--ok);background:rgba(34,212,122,.1)}
+.pill.warn{color:var(--warn);border-color:var(--warn);background:rgba(251,191,36,.1)}
+.pill.bad{color:var(--bad);border-color:var(--bad);background:rgba(240,65,92,.1)}
+.pill.blue{color:var(--blue);border-color:var(--blue);background:rgba(56,189,248,.1)}
+.pill.muted{color:var(--muted);border-color:var(--line)}
+nav{
+  display:flex;gap:4px;padding:0 24px;background:rgba(19,26,44,.65);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:58px;z-index:19;
+}
+nav button{
+  background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);
+  padding:13px 16px;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:color .2s ease, border-color .2s ease;
+}
+nav button:hover{color:#d6ddf2}
+nav button.active{color:var(--accent);border-color:var(--accent);font-weight:800;
+  text-shadow:0 0 18px rgba(79,125,251,.5);}
+main{max-width:1150px;margin:0 auto;padding:26px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+.stat{
+  background:linear-gradient(165deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:17px 18px;
+  position:relative;overflow:hidden;transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad-accent)}
+.stat:nth-of-type(4n+1)::before{background:var(--grad-accent)}
+.stat:nth-of-type(4n+2)::before{background:var(--grad-ok)}
+.stat:nth-of-type(4n+3)::before{background:var(--grad-warn)}
+.stat:nth-of-type(4n+4)::before{background:var(--grad-bad)}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#44568f}
+.stat b{display:block;font-size:32px;font-weight:900;letter-spacing:-.6px}
+.table-wrap{overflow-x:auto;border-radius:var(--radius-sm)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--accent3);font-weight:800;white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+tbody tr{transition:background .15s ease}
+tbody tr:hover{background:rgba(79,125,251,.06)}
+td.actions{white-space:nowrap}
+td.actions .btn{margin:2px 4px 2px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.check{display:flex;gap:10px;align-items:center;margin:12px 0}
+.check label{margin:0}
+.step{padding:6px 0;color:var(--muted);transition:color .2s ease}
+.step.active{color:var(--accent);font-weight:700}
+.step.done{color:var(--ok)}
+dialog{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));color:var(--text);
+  border:1px solid var(--line);border-radius:var(--radius);padding:24px;
+  width:calc(100% - 32px);max-width:560px;box-shadow:var(--shadow-lg);
+}
+dialog::backdrop{background:rgba(3,5,10,.78);backdrop-filter:blur(4px)}
+dl{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;margin:0;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;word-break:break-word}
+pre{
+  background:rgba(7,10,19,.75);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:13px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  font-size:12px;margin:0 0 12px;font-family:'SF Mono','Fira Code',monospace;
+}
+#toasts{position:fixed;right:16px;top:16px;z-index:99;display:flex;flex-direction:column;gap:8px;max-width:360px}
+.toast{
+  padding:11px 15px;border-radius:var(--radius-sm);background:var(--panel2);
+  border:1px solid var(--line);box-shadow:var(--shadow-md);font-size:14px;
+  animation:toastIn .25s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+.toast.ok{border-color:var(--ok);box-shadow:0 10px 28px rgba(34,212,122,.2)}
+.toast.bad{border-color:var(--bad);box-shadow:0 10px 28px rgba(240,65,92,.2)}
+footer{text-align:center;color:#5d6a86;font-size:13px;padding:24px}
+/* autopwn-auth-links */
+.auth a { color: #8ab4ff; text-decoration: underline; transition: color .2s ease; }
+.auth a:hover { color: var(--accent3); }
+/* autopwn-soc-reports */
+.rep-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:6px}
+.rep-two h3{margin:8px 0 10px;font-size:14px}
+.rep-row{display:grid;grid-template-columns:120px 1fr 44px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.rep-label{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-track{background:rgba(7,10,19,.65);border:1px solid var(--line);border-radius:7px;height:14px;overflow:hidden}
+.rep-fill{height:100%;border-radius:6px;background:var(--blue);transition:width .4s ease}
+.rep-fill.bad{background:var(--grad-bad)}
+.rep-fill.warn{background:var(--grad-warn)}
+.rep-fill.ok{background:var(--grad-ok)}
+.rep-fill.blue{background:linear-gradient(90deg,var(--blue),var(--accent3))}
+.rep-fill.muted{background:var(--muted)}
+.rep-val{text-align:right;font-weight:800}
+.rep-svg{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:14px}
+.rep-grid{stroke:var(--line);stroke-width:1}
+.rep-axis{fill:var(--muted);font-size:11px}
+.rep-line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.rep-dot{fill:var(--accent)}
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>🛡️ AutoPwn Risk Platform</h1>
+<div id="toasts" aria-live="polite"></div>
 
-  <div class="card" id="formBox">
-    <label for="targetIp">Target IP Address</label>
-    <input type="text" id="targetIp" placeholder="e.g. 192.168.147.129">
-    <div class="checkbox-row">
-      <input type="checkbox" id="authCheck">
-      <label for="authCheck" style="margin:0;">I confirm this target is mine or I have explicit written permission to test it.</label>
-    </div>
-    <button id="startBtn" onclick="startPipeline()">Start Scan</button>
-    <div class="error-box" id="errorBox"></div>
-  </div>
+<section id="viewLogin" class="center hidden">
+  <form id="loginForm" class="card auth">
+    <h1>🛡️ AutoPwn</h1>
+    <p class="muted">Automated Vulnerability Assessment and Remediation Platform</p>
+    <label for="loginEmail">Work email</label>
+    <input id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginPass">Password</label>
+    <input id="loginPass" type="password" autocomplete="current-password" required>
+    <div class="check"><input id="showPass" type="checkbox"><label for="showPass">Show password</label></div>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn" id="loginBtn" type="submit" style="width:100%">Sign in</button>
+    <p class="small"><a href="#" id="forgotLink">Forgot password?</a></p>
+    <p class="muted small">Accounts are created by your administrator. All access is logged.</p>
+  </form>
+</section>
 
-  <div class="card" id="progressBox">
-    <h3>Pipeline Progress</h3>
-    <div class="step" id="step_recon">🔍 Reconnaissance (Nmap + service fingerprinting)</div>
-    <div class="step" id="step_exploit">💥 Exploitation (matched CVEs)</div>
-    <div class="step" id="step_complete">✅ Complete</div>
-  </div>
+<section id="viewTwoFactor" class="center hidden">
+  <form id="tfLoginForm" class="card auth">
+    <h1>🛡️ AutoPwn</h1>
+    <p class="muted">Two-factor authentication</p>
+    <div id="tfCodeBlock">
+      <label for="tfLoginCode">6 digit code from your authenticator app</label>
+      <input id="tfLoginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+    </div>
+    <div id="tfRecoveryBlock" class="hidden">
+      <label for="tfLoginRecovery">Recovery code</label>
+      <input id="tfLoginRecovery" type="text" autocomplete="off" maxlength="40">
+    </div>
+    <div class="err" id="tfLoginErr" role="alert"></div>
+    <button class="btn" id="tfLoginBtn" type="submit" style="width:100%">Verify</button>
+    <p class="small"><a href="#" id="tfLoginSwitch">Use a recovery code instead</a></p>
+    <p class="small"><a href="#" id="tfLoginBack">Back to sign in</a></p>
+  </form>
+</section>
 
-  <div class="card" id="resultsBox">
-    <h3>Results — Scan #<span id="scanIdLabel"></span></h3>
-    <div class="tabs">
-      <div class="tab active" onclick="showTab('technical')">Technical View</div>
-      <div class="tab" onclick="showTab('executive')">Executive View</div>
+<section id="viewChange" class="center hidden">
+  <form id="changeForm" class="card auth">
+    <h1>Change your password</h1>
+    <p class="muted">You must replace your temporary password before continuing.</p>
+    <label for="curPass">Current (temporary) password</label>
+    <input id="curPass" type="password" autocomplete="current-password" required>
+    <label for="newPass">New password</label>
+    <input id="newPass" type="password" autocomplete="new-password" required>
+    <label for="newPass2">Repeat new password</label>
+    <input id="newPass2" type="password" autocomplete="new-password" required>
+    <p class="muted small">Use upper and lower case letters, a digit and a long, hard-to-guess phrase.</p>
+    <div class="err" id="changeErr" role="alert"></div>
+    <button class="btn" type="submit" style="width:100%">Update password</button>
+  </form>
+</section>
+
+<section id="viewForgot" class="center hidden">
+  <form id="forgotForm" class="card auth">
+    <h1>Reset your password</h1>
+    <p class="muted">Enter your work email. If an account exists, we will send a link that is valid for 1 hour.</p>
+    <label for="forgotEmail">Work email</label>
+    <input id="forgotEmail" type="email" autocomplete="username" required>
+    <div class="err" id="forgotErr" role="alert"></div>
+    <p class="muted" id="forgotOk" role="status"></p>
+    <button class="btn" id="forgotBtn" type="submit" style="width:100%">Send reset link</button>
+    <p class="muted small"><a href="#" id="forgotBack">Back to sign in</a></p>
+  </form>
+</section>
+
+<section id="viewReset" class="center hidden">
+  <form id="resetForm" class="card auth">
+    <h1>Choose a new password</h1>
+    <p class="muted">Your reset link is valid. Set a new password for your account.</p>
+    <label for="resetPass">New password</label>
+    <input id="resetPass" type="password" autocomplete="new-password" required>
+    <label for="resetPass2">Repeat new password</label>
+    <input id="resetPass2" type="password" autocomplete="new-password" required>
+    <p class="muted small">Use at least 10 characters with upper and lower case letters and a digit.</p>
+    <div class="err" id="resetErr" role="alert"></div>
+    <button class="btn" id="resetBtn" type="submit" style="width:100%">Set new password</button>
+    <p class="muted small"><a href="#" id="resetNew">Request a new link</a> | <a href="#" id="resetBack">Back to sign in</a></p>
+  </form>
+</section>
+
+<div id="viewApp" class="hidden">
+  <header class="top">
+    <div><b>🛡️ AutoPwn</b> <span class="muted small">Vulnerability Assessment and Remediation</span></div>
+    <div class="who">
+      <span id="userName"></span><span id="roleBadge" class="badge"></span>
+      <button class="btn ghost small hidden" id="tfBtn" type="button">Two-factor</button>
+      <button class="btn ghost small" id="pwBtn" type="button">Change password</button>
+      <button class="btn ghost small" id="logoutBtn" type="button">Sign out</button>
     </div>
-    <div class="tab-content active" id="tab-technical">
-      <p>Full technical report: services, CVEs, exploit attempts, raw proof output.</p>
-      <a class="btn-download" id="dlTechnical" href="#" target="_blank">⬇ Download Technical PDF</a>
-    </div>
-    <div class="tab-content" id="tab-executive">
-      <p>Plain-language summary with risk level and business impact.</p>
-      <a class="btn-download" id="dlExecutive" href="#" target="_blank">⬇ Download Executive PDF</a>
-    </div>
-  </div>
+  </header>
+  <nav>
+    <button data-view="overview">Overview</button>
+    <button data-view="scan" id="navScan">New Scan</button>
+    <button data-view="history">Scan History</button>
+    <button data-view="remediation" id="navRem">Remediation</button>
+    <button data-view="requests" id="navReq">Requests</button>
+    <button data-view="soc" id="navSoc">SOC</button>
+    <button data-view="redteam" id="navRedteam" class="hidden">Red Team</button>
+    <button data-view="whitelist">Whitelist</button>
+    <button data-view="users" id="navUsers">Users</button>
+    <button data-view="audit" id="navAudit">Audit Log</button>
+  </nav>
+  <main>
+    <section class="pane" id="v-overview">
+      <div class="grid">
+        <div class="stat"><b id="stScans">0</b><span class="muted">Scans visible to you</span></div>
+        <div class="stat"><b id="stWl">0</b><span class="muted">Authorized targets</span></div>
+        <div class="stat"><b id="stPending">0</b><span class="muted">Fixes awaiting approval</span></div>
+        <div class="stat"><b id="stApplied">0</b><span class="muted">Fixes applied</span></div>
+        <div class="stat"><span class="muted">Your access</span><p id="scopeNote" style="margin:6px 0 0"></p></div>
+      </div>
+      <div class="card"><h2>Recent scans</h2>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Status</th><th>Started</th><th>Reports</th></tr></thead><tbody id="ovBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-scan">
+      <form class="card" id="scanForm">
+        <h2>Start a scan</h2>
+        <p class="muted small" id="scanHint"></p>
+        <label for="targetIp">Target IP address</label>
+        <input id="targetIp" type="text" placeholder="e.g. 192.168.147.129">
+        <div class="check"><input id="authCheck" type="checkbox"><label for="authCheck">I confirm this target belongs to my organization and I am authorized to assess it.</label></div>
+        <div class="err" id="scanErr" role="alert"></div>
+        <button class="btn" id="startBtn" type="submit">Start scan</button>
+      </form>
+      <div class="card hidden" id="progressCard">
+        <h2>Pipeline progress</h2>
+        <div class="step" id="stRecon">🔍 Reconnaissance and vulnerability matching</div>
+        <div class="step" id="stRemed">🔧 Automated remediation</div>
+        <div class="step" id="stDone">✅ Complete</div>
+      </div>
+      <div class="card hidden" id="resultCard">
+        <h2>Scan #<span id="resId"></span> finished</h2>
+        <p class="muted" id="resNote"></p>
+        <a class="btn" id="dlTech" target="_blank" rel="noopener">Technical PDF</a>
+        <a class="btn ghost" id="dlExec" target="_blank" rel="noopener">Executive PDF</a>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-history">
+      <div class="card"><h2>Scan history</h2>
+        <div class="row" style="margin-bottom:12px">
+          <input id="histFilter" type="text" placeholder="Filter by IP or status" style="max-width:300px">
+          <button class="btn ghost small" id="histRefresh" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Status</th><th>Started</th><th>Reports</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-remediation">
+      <div class="card hidden" id="runCard">
+        <h2>Run remediation</h2>
+        <p class="muted small">Applies automated fixes for every vulnerability found in a scan. Fixes that need approval wait in the queue below.</p>
+        <div class="row">
+          <select id="runScan" style="max-width:420px" aria-label="Scan to remediate"></select>
+          <button class="btn" id="runBtn" type="button">Run remediation</button>
+        </div>
+      </div>
+      <div class="card"><h2>Remediation queue</h2>
+        <div class="row" style="margin-bottom:12px">
+          <select id="remStatus" style="max-width:240px" aria-label="Filter by status"></select>
+          <button class="btn ghost small" id="remRefresh" type="button">Refresh</button>
+          <span class="muted small" id="remCount"></span>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Scan</th><th>CVE</th><th>Category</th><th>Status</th><th>Target</th><th>Requested</th><th>Actions</th></tr></thead><tbody id="remBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-requests">
+      <form class="card hidden" id="rqForm">
+        <h2>Request a target</h2>
+        <p class="muted small">Ask for permission to assess a new target. Ownership is verified first, then the system or an administrator decides.</p>
+        <div class="form-grid">
+          <div><label for="rqTarget">Target (IP address or domain)</label><input id="rqTarget" type="text" autocomplete="off" placeholder="e.g. 192.168.195.130 or lab.example.com"></div>
+          <div><label for="rqType">Target type</label><select id="rqType"></select></div>
+          <div id="rqDomainRow" class="hidden"><label for="rqCompany">Company email domain</label><input id="rqCompany" type="text" autocomplete="off" placeholder="e.g. example.com"></div>
+        </div>
+        <p class="muted small" id="rqHelp"></p>
+        <div class="err" id="rqErr" role="alert"></div>
+        <button class="btn" type="submit">Submit request</button>
+      </form>
+      <div class="card hidden" id="rqInfo"></div>
+      <div class="card hidden" id="rqMineCard"><h2>My requests</h2>
+        <div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="rqMineRefresh" type="button">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Type</th><th>Verification</th><th>Decision</th><th>Risk</th><th>Created</th><th>Actions</th></tr></thead><tbody id="rqMineBody"></tbody></table></div>
+      </div>
+      <div class="card hidden" id="rqQueueCard"><h2>Waiting for approval</h2>
+        <div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="rqQueueRefresh" type="button">Refresh</button><span class="muted small" id="rqQueueCount"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Requester</th><th>Target</th><th>Type</th><th>Verification</th><th>Risk</th><th>Trust</th><th>Created</th><th>Actions</th></tr></thead><tbody id="rqQueueBody"></tbody></table></div>
+      </div>
+      <div class="card hidden" id="rqAllCard"><h2>All requests</h2>
+        <div class="row" style="margin-bottom:12px"><select id="rqAllFilter" style="max-width:220px" aria-label="Filter by decision"></select><button class="btn ghost small" id="rqAllRefresh" type="button">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Requester</th><th>Target</th><th>Type</th><th>Verification</th><th>Decision</th><th>Risk</th><th>Created</th><th>Decided</th><th>Expires</th></tr></thead><tbody id="rqAllBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-whitelist">
+      <div class="card"><h2>Authorized targets</h2>
+        <div class="table-wrap"><table><thead><tr><th>IP or range</th><th>Source</th><th>Status</th><th>Expires</th><th>Note</th><th>Actions</th></tr></thead><tbody id="wlBody"></tbody></table></div>
+      </div>
+      <form class="card hidden" id="wlAdd">
+        <h2>Add an authorized target</h2>
+        <label for="wlIp">IP or CIDR range</label>
+        <input id="wlIp" type="text" placeholder="e.g. 192.168.147.0/24">
+        <label for="wlNote">Note</label>
+        <input id="wlNote" type="text" placeholder="e.g. Company internal lab">
+        <div class="err" id="wlErr" role="alert"></div>
+        <button class="btn" type="submit">Add target</button>
+      </form>
+    </section>
+
+    <section class="pane hidden" id="v-users">
+      <div class="card" id="ksCard"><h2>Emergency kill switch</h2>
+        <p class="muted small" id="ksNote">In an emergency the kill switch blocks every action except sign-in and the administrator pages. The automatic SOC response stops too.</p>
+        <div class="row" style="margin-bottom:12px">
+          <span id="ksState"></span>
+          <button class="btn small hidden" id="ksToggle" type="button">Activate kill switch</button>
+        </div>
+        <p class="muted small" id="ksDetail"></p>
+      </div>
+      <div class="card"><h2>Employees</h2>
+        <div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="usRefresh" type="button">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Supervisor</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody id="usBody"></tbody></table></div>
+      </div>
+      <form class="card" id="cuForm">
+        <h2>Create employee account</h2>
+        <div class="form-grid">
+          <div><label for="cuName">Full name</label><input id="cuName" type="text" autocomplete="off"></div>
+          <div><label for="cuEmail">Work email</label><input id="cuEmail" type="email" autocomplete="off"></div>
+          <div><label for="cuPhone">Phone (optional)</label><input id="cuPhone" type="text" autocomplete="off"></div>
+          <div><label for="cuOrg">Organization</label><input id="cuOrg" type="text" autocomplete="off"></div>
+          <div><label for="cuPurpose">Purpose</label>
+            <select id="cuPurpose"><option value="company">Company</option><option value="academic">Academic</option><option value="personal">Personal</option><option value="client">Client</option></select></div>
+          <div><label for="cuRole">Role</label><select id="cuRole"></select></div>
+          <div id="cuSupRow"><label for="cuSup">Supervisor</label><select id="cuSup"></select></div>
+        </div>
+        <div class="err" id="cuErr" role="alert"></div>
+        <div class="banner hidden" id="cuInfo"></div>
+        <button class="btn" type="submit">Create account</button>
+        <p class="muted small">A temporary password is generated and printed in the server console. The employee must change it at first sign-in.</p>
+      </form>
+    </section>
+
+    <section class="pane hidden" id="v-soc">
+      <div class="grid">
+        <div class="stat"><b id="socCrit">0</b><span class="muted">Critical open</span></div>
+        <div class="stat"><b id="socHigh">0</b><span class="muted">High open</span></div>
+        <div class="stat"><b id="socMed">0</b><span class="muted">Medium open</span></div>
+        <div class="stat"><b id="socLow">0</b><span class="muted">Low open</span></div>
+        <div class="stat"><b id="socBase">0</b><span class="muted">Baselined assets</span></div>
+      </div>
+      <div class="card"><h2>Security alerts</h2>
+        <div class="row" style="margin-bottom:12px">
+          <select id="socStatus" style="max-width:170px" aria-label="Status filter"><option value="open">Open</option><option value="new">New</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option><option value="all">All</option></select>
+          <select id="socSeverity" style="max-width:170px" aria-label="Severity filter"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+          <input id="socFilter" type="text" placeholder="Filter by title, target or rule" style="max-width:260px">
+          <button class="btn ghost small" id="socRefresh" type="button">Refresh</button>
+          <button class="btn small" id="socDetect" type="button">Run account detection</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Severity</th><th>Alert</th><th>Target</th><th>Rule</th><th>Seen</th><th>Status</th><th>Assigned</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="socBody"></tbody></table></div>
+      </div>
+      <div class="card" id="aiCard"><h2>AI assistant</h2>
+        <p class="muted small" id="aiNote"></p>
+        <div class="grid">
+          <div class="stat"><b id="aiPending">0</b><span class="muted">Pending approval</span></div>
+          <div class="stat"><b id="aiDone">0</b><span class="muted">Executed</span></div>
+          <div class="stat"><b id="aiRolled">0</b><span class="muted">Rolled back</span></div>
+          <div class="stat"><b id="aiChain">-</b><span class="muted">AI audit chain</span></div>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <select id="aiState" style="max-width:200px" aria-label="Action state filter"><option value="pending_approval">Pending approval</option><option value="verified">Executed</option><option value="rolled_back">Rolled back</option><option value="rejected">Rejected</option><option value="failed">Failed</option><option value="">All</option></select>
+          <button class="btn ghost small" id="aiRefresh" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Action</th><th>Target</th><th>Risk</th><th>State</th><th>Reason / result</th><th>Created</th><th>Actions</th></tr></thead><tbody id="aiBody"></tbody></table></div>
+      </div>
+      <div class="card"><h2>SOC reports</h2>
+        <p class="muted small">Alert statistics for the chosen period. The CSV file lists every alert of the period.</p>
+        <div class="row" style="margin-bottom:12px">
+          <select id="socRepDays" style="max-width:170px" aria-label="Report period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+          <button class="btn ghost small" id="socRepRefresh" type="button">Refresh report</button>
+          <button class="btn small" id="socRepCsv" type="button">Download CSV</button>
+        </div>
+        <p class="muted small" id="socRepNote"></p>
+        <div class="grid">
+          <div class="stat"><b id="repTotal">0</b><span class="muted">Alerts in period</span></div>
+          <div class="stat"><b id="repOpen">0</b><span class="muted">Still open</span></div>
+          <div class="stat"><b id="repFp">-</b><span class="muted">False positive rate</span></div>
+          <div class="stat"><b id="repMttr">-</b><span class="muted">Average time to resolve</span></div>
+          <div class="stat"><b id="repResp">0</b><span class="muted">Automatic actions</span></div>
+        </div>
+        <h3>Alerts per day</h3>
+        <div id="socRepTrend"></div>
+        <div class="rep-two">
+          <div><h3>By severity</h3><div id="socRepSev"></div></div>
+          <div><h3>By status</h3><div id="socRepStatus"></div></div>
+          <div><h3>Top rules</h3><div id="socRepRules"></div></div>
+          <div><h3>Top targets</h3><div id="socRepTargets"></div></div>
+          <div><h3>Automatic action results</h3><div id="socRepOutcome"></div></div>
+          <div><h3>Automatic actions by type</h3><div id="socRepActions"></div></div>
+        </div>
+      </div>
+      <div class="card"><h2>Automatic response</h2>
+        <p class="muted small" id="socRespNote"></p>
+        <p class="muted small" id="socSchedNote"></p>
+        <div class="row" style="margin-bottom:12px">
+          <span id="socRespMode"></span>
+          <button class="btn small hidden" id="socRespToggle" type="button">Switch mode</button>
+        </div>
+        <h3>Playbooks</h3>
+        <div class="table-wrap"><table><thead><tr><th>Rule</th><th>Action</th><th>What it does</th></tr></thead><tbody id="socPlayBody"></tbody></table></div>
+        <h3>Recent automatic actions</h3>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Alert</th><th>Action</th><th>Result</th><th>Mode</th><th>Detail</th></tr></thead><tbody id="socRespBody"></tbody></table></div>
+      </div>
+      <div class="card"><h2>Approved baselines</h2>
+        <p class="muted small">A baseline is the approved state of an asset. Later scans are compared with it and any difference becomes an alert.</p>
+        <div class="row hidden" id="socBaseForm" style="margin-bottom:12px">
+          <input id="socScanId" type="text" inputmode="numeric" placeholder="Scan number" style="max-width:180px" aria-label="Scan number">
+          <button class="btn small" id="socBaseBtn" type="button">Accept scan as baseline</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Target</th><th>Scan</th><th>Open ports</th><th>CVEs</th><th>Set by</th><th>Updated</th></tr></thead><tbody id="socBaseBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-redteam">
+      <div class="card" id="rtCard"><h2>Redteam plans</h2>
+        <p class="muted small" id="rtNote">Confirmation plans built from scan findings, matched against the allow-listed, non-destructive redteam catalog.</p>
+        <div class="grid">
+          <div class="stat"><b id="rtPending">0</b><span class="muted">Pending approval</span></div>
+          <div class="stat"><b id="rtApproved">0</b><span class="muted">Approved</span></div>
+          <div class="stat"><b id="rtRejected">0</b><span class="muted">Rejected</span></div>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <input id="rtScanId" type="text" placeholder="Scan ID" style="max-width:120px">
+          <input id="rtTarget" type="text" placeholder="Target IP" style="max-width:170px">
+          <button class="btn small" id="rtBuild" type="button">Build plan from scan</button>
+          <select id="rtState" style="max-width:170px" aria-label="Plan status filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="">All</option></select>
+          <button class="btn ghost small" id="rtRefresh" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Target</th><th>Status</th><th>Reason</th><th>Created</th><th>Decided by</th><th>Actions</th></tr></thead><tbody id="rtBody"></tbody></table></div>
+        <div id="rtDetail"></div>
+      </div>
+    </section>
+
+    <section class="pane hidden" id="v-audit">
+      <div class="card"><h2>Audit log</h2>
+        <div class="row" style="margin-bottom:12px">
+          <input id="auFilter" type="text" placeholder="Filter by event, user, target or reason" style="max-width:320px">
+          <select id="auLimit" style="max-width:150px" aria-label="Number of entries"><option value="100">Last 100</option><option value="250">Last 250</option><option value="500">Last 500</option></select>
+          <button class="btn ghost small" id="auRefresh" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>User</th><th>Target</th><th>Decision</th><th>Reason</th><th>By</th></tr></thead><tbody id="auBody"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+  <footer>&copy; 2026 <b>MOHAMMAD TALHA BILAL</b> &mdash; AutoPwn. All rights reserved.</footer>
 </div>
 
+<dialog id="dlgSoc">
+  <h2 id="socTitle"></h2>
+  <dl id="socList"></dl>
+  <h3>Notes</h3>
+  <div id="socNotes"></div>
+  <div class="row" style="margin-top:12px">
+    <input id="socNoteInput" type="text" maxlength="1000" placeholder="Add a note (at least 5 characters)" autocomplete="off">
+    <button class="btn small" id="socNoteAdd" type="button">Add note</button>
+  </div>
+  <form method="dialog" style="margin-top:12px"><button class="btn ghost" type="submit">Close</button></form>
+</dialog>
+
+<dialog id="dlgDetail">
+  <h2 id="dtTitle"></h2>
+  <dl id="dtList"></dl>
+  <h3>Output log</h3>
+  <pre id="dtOut"></pre>
+  <div id="dtRbBox" class="hidden"><h3>Rollback output</h3><pre id="dtRb"></pre></div>
+  <form method="dialog"><button class="btn ghost" type="submit">Close</button></form>
+</dialog>
+
+<dialog id="dlgAsk">
+  <form id="askForm">
+    <h2 id="askTitle"></h2>
+    <p class="muted" id="askText"></p>
+    <div id="askField" class="hidden"><label for="askInput">Reason</label><input id="askInput" type="text" maxlength="300" autocomplete="off"></div>
+    <div class="err" id="askErr" role="alert"></div>
+    <div class="row"><button class="btn" id="askOk" type="submit">Confirm</button><button class="btn ghost" id="askCancel" type="button">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPw">
+  <form id="pwForm">
+    <h2>Change password</h2>
+    <label for="pwCur">Current password</label><input id="pwCur" type="password" autocomplete="current-password">
+    <label for="pwNew">New password</label><input id="pwNew" type="password" autocomplete="new-password">
+    <label for="pwNew2">Repeat new password</label><input id="pwNew2" type="password" autocomplete="new-password">
+    <div class="err" id="pwErr" role="alert"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Update password</button><button class="btn ghost" id="pwCancel" type="button">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgTf">
+  <form id="tfForm">
+    <h2>Two-factor authentication</h2>
+    <p class="muted small" id="tfStatus"></p>
+
+    <div id="tfPanelOff" class="hidden">
+      <p class="small">Protect the administrator account with a 6 digit code from an authenticator app. Enter your password to begin.</p>
+      <label for="tfOffPass">Your password</label>
+      <input id="tfOffPass" type="password" autocomplete="current-password">
+    </div>
+
+    <div id="tfPanelSetup" class="hidden">
+      <p class="small">In your authenticator app choose "Enter a setup key", type the account and key below (time based), then enter the 6 digit code the app shows.</p>
+      <label for="tfAccount">Account</label>
+      <input id="tfAccount" type="text" readonly>
+      <label for="tfSecret">Setup key</label>
+      <input id="tfSecret" type="text" readonly>
+      <label for="tfSetupCode">6 digit code</label>
+      <input id="tfSetupCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+    </div>
+
+    <div id="tfPanelCodes" class="hidden">
+      <p class="small">Save these recovery codes now. Each one works only once and they will not be shown again.</p>
+      <pre id="tfCodes" style="user-select:all;line-height:1.7"></pre>
+      <button class="btn ghost small" id="tfCopy" type="button">Copy codes</button>
+    </div>
+
+    <div id="tfPanelOn" class="hidden">
+      <p class="small" id="tfLeft"></p>
+      <label for="tfOnPass">Your password</label>
+      <input id="tfOnPass" type="password" autocomplete="current-password">
+      <label for="tfOnCode">6 digit code (a recovery code also works to turn off)</label>
+      <input id="tfOnCode" type="text" autocomplete="off" maxlength="40">
+    </div>
+
+    <div class="err" id="tfErr" role="alert"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="tfPrimary" type="submit">Start setup</button>
+      <button class="btn ghost hidden" id="tfRenew" type="button">New recovery codes</button>
+      <button class="btn ghost hidden" id="tfOff" type="button">Turn off</button>
+      <button class="btn ghost" id="tfClose" type="button">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgEdit">
+  <form id="edForm">
+    <h2 id="edTitle"></h2>
+    <label for="edRole">Role</label><select id="edRole"></select>
+    <div id="edSupRow"><label for="edSup">Supervisor</label><select id="edSup"></select></div>
+    <div class="err" id="edErr" role="alert"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Save changes</button><button class="btn ghost" id="edCancel" type="button">Cancel</button></div>
+  </form>
+</dialog>
+
 <script>
-let pollTimer = null;
+const ROLES = {
+  admin: ['Administrator', 'admin'],
+  senior_offensive: ['Senior Red Team', 'red'],
+  junior_offensive: ['Junior Red Team', 'red'],
+  senior_defensive: ['Senior Blue Team', 'blue'],
+  junior_defensive: ['Junior Blue Team', 'blue']
+};
+const SCOPE = {
+  admin: 'Full visibility across all teams.',
+  junior_offensive: 'You can see only your own scans.',
+  senior_offensive: 'You can see your own scans and your team scans (read-only).',
+  senior_defensive: 'You can see all scans and approve, reject or roll back fixes.',
+  junior_defensive: 'You can see all scans and run remediation.'
+};
+const TEAM_OF = { junior_offensive: 'senior_offensive', junior_defensive: 'senior_defensive' };
+const ROLE_OPTIONS = ['senior_offensive', 'junior_offensive', 'senior_defensive', 'junior_defensive'];
+const REM_STATUSES = ['pending_approval', 'applied', 'rejected', 'failed', 'advisory_only', 'rolled_back', 'in_progress', 'dry_run'];
+const STATUS_CLASS = {
+  pending_approval: 'warn', applied: 'ok', rejected: 'muted', failed: 'bad', advisory_only: 'blue',
+  rolled_back: 'blue', in_progress: 'warn', dry_run: 'muted', active: 'ok', suspended: 'warn', banned: 'bad'
+};
 
-function showTab(name) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-  document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add('active');
-  document.getElementById(`tab-${name}`).classList.add('active');
+const $ = id => document.getElementById(id);
+let me = null, pollTimer = null, allScans = [], usersCache = [], auditCache = [], editing = null;
+
+const isAdmin = () => !!me && (me.is_admin == 1 || me.role === 'admin');
+const roleEnds = s => !!me && typeof me.role === 'string' && me.role.endsWith(s);
+const canScan = () => isAdmin() || roleEnds('_offensive');
+const canRedteam = () => isAdmin() || (!!me && me.role === 'senior_offensive');
+const canRemediate = () => isAdmin() || roleEnds('_defensive');
+const canApprove = () => isAdmin() || (!!me && me.role === 'senior_defensive');
+
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  });
+  kids.flat().forEach(c => { if (c != null) n.append(c); });
+  return n;
+}
+const btn = (label, cls, onClick) => el('button', { type: 'button', class: 'btn small ' + cls, text: label, onclick: onClick });
+const pill = (value, cls) => el('span', { class: 'pill ' + (cls || STATUS_CLASS[value] || 'muted'), text: String(value).replace(/_/g, ' ') });
+const rolePill = role => el('span', { class: 'badge ' + (ROLES[role] ? ROLES[role][1] : 'admin'), text: ROLES[role] ? ROLES[role][0] : String(role) });
+
+function toast(msg, type) {
+  const t = el('div', { class: 'toast ' + (type || ''), text: msg });
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 5000);
+}
+function showErr(id, msg) {
+  const b = $(id);
+  b.textContent = msg || '';
+  b.style.display = msg ? 'block' : 'none';
+}
+function only(id) { ['viewLogin', 'viewTwoFactor', 'viewChange', 'viewApp'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
+function stopPoll() { clearTimeout(pollTimer); pollTimer = null; }
+function lock(paneId, on) { document.querySelectorAll('#' + paneId + ' button').forEach(b => { b.disabled = on; }); }
+function emptyRow(tbody, cols, msg) {
+  const c = tbody.insertRow().insertCell();
+  c.colSpan = cols; c.className = 'muted'; c.textContent = msg;
+}
+function fmt(s) {
+  if (!s) return '';
+  let t = String(s).trim().replace(' ', 'T');
+  if (!/[zZ]$|[+-]\d\d:?\d\d$/.test(t)) t += 'Z';
+  const d = new Date(t);
+  return isNaN(d) ? String(s) : d.toLocaleString();
 }
 
-function setError(msg) {
-  const box = document.getElementById('errorBox');
-  box.textContent = msg;
-  box.style.display = 'block';
+function showLogin(msg) {
+  stopPoll();
+  me = null; usersCache = []; auditCache = []; allScans = []; editing = null;
+  ['ovBody', 'histBody', 'remBody', 'usBody', 'auBody', 'wlBody', 'rqMineBody', 'rqQueueBody', 'rqAllBody', 'socBody', 'socBaseBody', 'socRespBody', 'socPlayBody', 'socRepTrend', 'socRepSev', 'socRepStatus', 'socRepRules', 'socRepTargets', 'socRepOutcome', 'socRepActions'].forEach(i => $(i).replaceChildren());
+  $('rqInfo').replaceChildren();
+  $('ksState').replaceChildren(); $('ksDetail').replaceChildren();
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('cuInfo').classList.add('hidden');
+  only('viewLogin');
+  showErr('loginErr', msg);
+}
+function showChangePw() { only('viewChange'); }
+
+async function api(path, opts) {
+  const o = Object.assign({ credentials: 'same-origin', headers: {} }, opts || {});
+  const keepSession = !!o.keepSession;
+  delete o.keepSession;
+  if (o.body && typeof o.body !== 'string') {
+    o.body = JSON.stringify(o.body);
+    o.headers['Content-Type'] = 'application/json';
+  }
+  let res, data = null;
+  try { res = await fetch(path, o); }
+  catch (e) { return { ok: false, status: 0, data: { error: 'Network error. Is the server running?' } }; }
+  try { data = await res.json(); } catch (e) { data = null; }
+  data = data || {};
+  if (me && res.status === 401 && !keepSession) showLogin('Your session has expired. Please sign in again.');
+  else if (me && res.status === 403 && data.must_change_password) showChangePw();
+  else if (me && res.status === 403 && /^Account is /.test(data.error || '')) showLogin(data.error);
+  return { ok: res.ok, status: res.status, data };
 }
 
-async function startPipeline() {
-  const targetIp = document.getElementById('targetIp').value.trim();
-  const authorized = document.getElementById('authCheck').checked;
-  document.getElementById('errorBox').style.display = 'none';
-
-  if (!targetIp) { setError('Target IP is required.'); return; }
-  if (!authorized) { setError('You must confirm authorization before scanning.'); return; }
-
-  document.getElementById('startBtn').disabled = true;
-  document.getElementById('progressBox').style.display = 'block';
-  document.getElementById('resultsBox').style.display = 'none';
-
-  try {
-    const res = await fetch('/api/pipeline/start', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({target_ip: targetIp, authorization_confirmed: authorized})
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data.reason || data.error || 'Failed to start scan.');
-      document.getElementById('startBtn').disabled = false;
-      document.getElementById('progressBox').style.display = 'none';
-      return;
+function askDialog(o) {
+  const d = $('dlgAsk');
+  if (d.open) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const form = $('askForm');
+    $('askTitle').textContent = o.title;
+    $('askText').textContent = o.text || '';
+    $('askField').classList.toggle('hidden', !o.input);
+    $('askInput').value = '';
+    showErr('askErr', '');
+    const ok = $('askOk');
+    ok.textContent = o.ok || 'Confirm';
+    ok.classList.toggle('danger', !!o.danger);
+    let settled = false;
+    function finish(value) {
+      if (settled) return;
+      settled = true;
+      form.removeEventListener('submit', onSubmit);
+      $('askCancel').removeEventListener('click', onCancel);
+      d.removeEventListener('cancel', onCancel);
+      d.removeEventListener('close', onCancel);
+      if (d.open) d.close();
+      resolve(value);
     }
+    function onCancel(e) {
+      if (e && e.type === 'cancel') e.preventDefault();
+      finish(null);
+    }
+    function onSubmit(e) {
+      e.preventDefault();
+      const v = $('askInput').value.trim();
+      if (o.input && o.required && !v) { showErr('askErr', 'A reason is required.'); return; }
+      finish(o.input ? v : true);
+    }
+    form.addEventListener('submit', onSubmit);
+    $('askCancel').addEventListener('click', onCancel);
+    d.addEventListener('cancel', onCancel);
+    d.addEventListener('close', onCancel);
+    d.showModal();
+    if (o.input) $('askInput').focus();
+  });
+}
 
-    pollStatus(data.job_id);
-  } catch (e) {
-    setError('Network error: ' + e.message);
-    document.getElementById('startBtn').disabled = false;
+function renderScans(tbody, scans) {
+  tbody.replaceChildren();
+  if (!scans.length) { emptyRow(tbody, 5, 'No scans to show.'); return; }
+  scans.forEach(s => {
+    const tr = tbody.insertRow();
+    [s.id, s.target_ip, s.status, fmt(s.started_at)].forEach(v => { tr.insertCell().textContent = v == null ? '' : v; });
+    const c = tr.insertCell();
+    [['technical', 'Technical'], ['executive', 'Executive']].forEach(p => {
+      c.append(el('a', { class: 'btn small ghost', text: p[1] + ' PDF', href: '/api/report/' + s.id + '?type=' + p[0], target: '_blank', rel: 'noopener' }), ' ');
+    });
+  });
+}
+
+function updatePendingBadge(n) { $('navRem').textContent = 'Remediation' + (n ? ' (' + n + ')' : ''); }
+async function refreshPending() {
+  const r = await api('/api/remediation/log?status=pending_approval&limit=500');
+  if (r.ok && Array.isArray(r.data)) updatePendingBadge(r.data.length);
+}
+
+async function loadOverview() {
+  const [s, w, r] = await Promise.all([api('/api/scans'), api('/api/whitelist'), api('/api/remediation/log?limit=500')]);
+  if (!s.ok) { toast(s.data.error || 'Could not load scans.', 'bad'); return; }
+  const scans = Array.isArray(s.data) ? s.data : [];
+  const rem = Array.isArray(r.data) ? r.data : [];
+  const pending = rem.filter(x => x.status === 'pending_approval').length;
+  $('stScans').textContent = scans.length;
+  $('stWl').textContent = Array.isArray(w.data) ? w.data.length : 0;
+  $('stPending').textContent = pending;
+  $('stApplied').textContent = rem.filter(x => x.status === 'applied').length;
+  updatePendingBadge(pending);
+  renderScans($('ovBody'), scans.slice(0, 5));
+}
+
+function applyHistoryFilter() {
+  const q = $('histFilter').value.trim().toLowerCase();
+  renderScans($('histBody'), allScans.filter(s => !q || String(s.target_ip).toLowerCase().includes(q) || String(s.status).toLowerCase().includes(q)));
+}
+async function loadHistory() {
+  const r = await api('/api/scans');
+  if (!r.ok) { toast(r.data.error || 'Could not load scans.', 'bad'); return; }
+  allScans = Array.isArray(r.data) ? r.data : [];
+  applyHistoryFilter();
+}
+
+async function loadWhitelist() {
+  const r = await api('/api/whitelist');
+  const body = $('wlBody');
+  body.replaceChildren();
+  if (!r.ok) { toast(r.data.error || 'Could not load whitelist.', 'bad'); return; }
+  const rows = Array.isArray(r.data) ? r.data : [];
+  if (!rows.length) { emptyRow(body, 6, 'No authorized targets yet.'); return; }
+  rows.forEach(w => {
+    const st = whitelistStatus(w);
+    const tr = body.insertRow();
+    tr.insertCell().textContent = w.ip_or_cidr;
+    tr.insertCell().textContent = w.authorization_request_id == null ? 'Manual' : 'Request #' + w.authorization_request_id;
+    tr.insertCell().appendChild(pill(st[0], st[1]));
+    tr.insertCell().textContent = st[2];
+    tr.insertCell().textContent = w.note || '';
+    const act = tr.insertCell();
+    act.className = 'actions';
+    if (isAdmin()) act.append(btn('Remove', 'ghost', () => removeWhitelist(w)));
+  });
+}
+
+/* ---------------- Remediation ---------------- */
+function resultText(r, fallback) {
+  return r.data.message || r.data.error || r.data.reason || (r.ok ? fallback : 'Request failed.');
+}
+
+async function showDetail(id) {
+  const r = await api('/api/remediation/log/' + id);
+  if (!r.ok) { toast(r.data.error || 'Could not load details.', 'bad'); return; }
+  const d = r.data;
+  $('dtTitle').textContent = 'Remediation #' + d.id + ' - ' + d.cve_id;
+  const list = $('dtList');
+  list.replaceChildren();
+  [['Status', String(d.status).replace(/_/g, ' ')], ['Category', d.category], ['Scan', '#' + d.scan_id], ['Target', d.target_ip],
+   ['Requested', fmt(d.requested_at)], ['Applied', fmt(d.applied_at)], ['Decided by', d.approved_by], ['Decided at', fmt(d.approved_at)],
+   ['Fix version', d.fix_version], ['Duration', d.duration_ms != null ? d.duration_ms + ' ms' : '']
+  ].forEach(p => list.append(el('dt', { text: p[0] }), el('dd', { text: p[1] == null || p[1] === '' ? '-' : String(p[1]) })));
+  $('dtOut').textContent = d.output_log || '(no output recorded)';
+  $('dtRbBox').classList.toggle('hidden', !d.rollback_output);
+  $('dtRb').textContent = d.rollback_output || '';
+  $('dlgDetail').showModal();
+}
+
+async function remediationAction(row, kind) {
+  let body = null, url = '/api/remediation/' + kind + '/' + row.id;
+  if (kind === 'approve') {
+    const ok = await askDialog({ title: 'Approve fix #' + row.id, text: 'Apply "' + row.category + '" for ' + row.cve_id + ' on ' + row.target_ip + '? This changes the target system.', ok: 'Approve and apply' });
+    if (ok === null) return;
+    body = { target_ip: row.target_ip };
+  } else if (kind === 'reject') {
+    const reason = await askDialog({ title: 'Reject fix #' + row.id, text: 'The fix for ' + row.cve_id + ' will not be applied.', input: true, required: true, ok: 'Reject fix', danger: true });
+    if (reason === null) return;
+    body = { reason };
+  } else {
+    const ok = await askDialog({ title: 'Roll back fix #' + row.id, text: 'Undo the applied fix for ' + row.cve_id + ' on ' + row.target_ip + '?', ok: 'Roll back', danger: true });
+    if (ok === null) return;
+    body = { target_ip: row.target_ip };
+  }
+  lock('v-remediation', true);
+  const r = await api(url, { method: 'POST', body });
+  toast(resultText(r, 'Done.'), r.ok ? 'ok' : 'bad');
+  await loadRemediation();
+  lock('v-remediation', false);
+}
+
+async function loadRunSelect() {
+  const r = await api('/api/scans');
+  const sel = $('runScan');
+  sel.replaceChildren(el('option', { value: '', text: 'Select a scan' }));
+  (r.ok && Array.isArray(r.data) ? r.data : []).forEach(s => sel.append(el('option', { value: s.id, text: 'Scan #' + s.id + ' - ' + s.target_ip + ' (' + s.status + ')' })));
+}
+
+async function loadRemediation() {
+  const status = $('remStatus').value;
+  const r = await api('/api/remediation/log?limit=500' + (status ? '&status=' + encodeURIComponent(status) : ''));
+  if (!r.ok) { toast(r.data.error || 'Could not load remediation entries.', 'bad'); return; }
+  const rows = Array.isArray(r.data) ? r.data : [];
+  $('remCount').textContent = rows.length + (rows.length === 1 ? ' entry' : ' entries');
+  const body = $('remBody');
+  body.replaceChildren();
+  if (!rows.length) emptyRow(body, 8, 'No remediation entries to show.');
+  rows.forEach(row => {
+    const tr = body.insertRow();
+    [row.id, '#' + row.scan_id, row.cve_id, row.category].forEach(v => { tr.insertCell().textContent = v == null ? '' : v; });
+    tr.insertCell().appendChild(pill(row.status));
+    tr.insertCell().textContent = row.target_ip || '';
+    tr.insertCell().textContent = fmt(row.requested_at);
+    const act = tr.insertCell();
+    act.className = 'actions';
+    act.append(btn('Details', 'ghost', () => showDetail(row.id)));
+    if (canApprove() && row.status === 'pending_approval') {
+      act.append(btn('Approve', '', () => remediationAction(row, 'approve')), btn('Reject', 'ghost', () => remediationAction(row, 'reject')));
+    }
+    if (canApprove() && row.status === 'applied') act.append(btn('Roll back', 'ghost', () => remediationAction(row, 'rollback')));
+  });
+  refreshPending();
+}
+
+/* ---------------- Users ---------------- */
+const nameOf = id => { const u = usersCache.find(x => x.id === id); return u ? u.full_name : (id == null ? '-' : '#' + id); };
+
+function fillSupervisors(select, role, selected) {
+  const need = TEAM_OF[role];
+  const list = need ? usersCache.filter(u => u.role === need && u.account_status === 'active') : [];
+  select.replaceChildren(el('option', { value: '', text: list.length ? 'Select supervisor' : 'No active ' + (need ? ROLES[need][0] : 'senior') + ' available' }));
+  list.forEach(u => select.append(el('option', { value: u.id, text: u.full_name + ' (' + u.email + ')', selected: u.id === selected })));
+}
+
+async function userAction(u, kind) {
+  let body = {};
+  if (kind === 'reactivate') {
+    const ok = await askDialog({ title: 'Reactivate ' + u.full_name, text: 'The account will be able to sign in again.', ok: 'Reactivate' });
+    if (ok === null) return;
+  } else {
+    const word = kind === 'ban' ? 'Ban' : 'Suspend';
+    const reason = await askDialog({ title: word + ' ' + u.full_name, text: 'The account is blocked immediately, including active sessions.', input: true, required: true, ok: word, danger: true });
+    if (reason === null) return;
+    body = { reason };
+  }
+  lock('v-users', true);
+  const r = await api('/api/admin/users/' + u.id + '/' + kind, { method: 'POST', body });
+  toast(resultText(r, 'Done.'), r.ok ? 'ok' : 'bad');
+  await loadUsers();
+  lock('v-users', false);
+}
+
+function openEdit(u) {
+  editing = u;
+  $('edTitle').textContent = 'Edit ' + u.full_name;
+  $('edRole').value = u.role;
+  $('edSupRow').classList.toggle('hidden', !TEAM_OF[u.role]);
+  fillSupervisors($('edSup'), u.role, u.manager_id);
+  showErr('edErr', '');
+  $('dlgEdit').showModal();
+}
+
+async function loadUsers() {
+  loadKillSwitch();
+  const r = await api('/api/admin/users');
+  if (!r.ok) { toast(r.data.error || 'Could not load users.', 'bad'); return; }
+  usersCache = Array.isArray(r.data) ? r.data : [];
+  const body = $('usBody');
+  body.replaceChildren();
+  if (!usersCache.length) emptyRow(body, 8, 'No users found.');
+  usersCache.forEach(u => {
+    const tr = body.insertRow();
+    [u.id, u.full_name, u.email].forEach(v => { tr.insertCell().textContent = v == null ? '' : v; });
+    tr.insertCell().appendChild(rolePill(u.role));
+    tr.insertCell().textContent = u.manager_id == null ? '-' : nameOf(u.manager_id);
+    tr.insertCell().appendChild(pill(u.account_status));
+    tr.insertCell().textContent = u.last_login ? fmt(u.last_login) : 'Never';
+    const act = tr.insertCell();
+    act.className = 'actions';
+    if (u.is_admin == 1 || u.role === 'admin') act.textContent = '-';
+    else if (me && u.id === me.id) act.textContent = '(you)';
+    else {
+      act.append(btn('Edit', 'ghost', () => openEdit(u)));
+      if (u.account_status === 'active') act.append(btn('Suspend', 'ghost', () => userAction(u, 'suspend')));
+      if (u.account_status !== 'banned') act.append(btn('Ban', 'ghost', () => userAction(u, 'ban')));
+      if (u.account_status !== 'active') act.append(btn('Reactivate', '', () => userAction(u, 'reactivate')));
+    }
+  });
+  fillSupervisors($('cuSup'), $('cuRole').value, null);
+}
+
+/* ---------------- Audit log ---------------- */
+const eventClass = n => /fail|unauthor|ban|block|suspend|reject/.test(n) ? 'bad' : (/success|creat|approv|reactiv|appl|updat|add/.test(n) ? 'ok' : 'muted');
+
+function renderAudit() {
+  const q = $('auFilter').value.trim().toLowerCase();
+  const rows = auditCache.filter(a => !q || [a.event_type, a.user_id, a.target, a.decision, a.reason, a.decided_by].some(v => String(v == null ? '' : v).toLowerCase().includes(q)));
+  const body = $('auBody');
+  body.replaceChildren();
+  if (!rows.length) { emptyRow(body, 7, 'No audit entries to show.'); return; }
+  rows.forEach(a => {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = fmt(a.created_at);
+    tr.insertCell().appendChild(pill(a.event_type, eventClass(a.event_type || '')));
+    [a.user_id, a.target, a.decision, a.reason, a.decided_by].forEach(v => { tr.insertCell().textContent = v == null ? '' : v; });
+  });
+}
+async function loadAudit() {
+  const r = await api('/api/admin/audit-log?limit=' + encodeURIComponent($('auLimit').value));
+  if (!r.ok) { toast(r.data.error || 'Could not load the audit log.', 'bad'); return; }
+  auditCache = Array.isArray(r.data) ? r.data : [];
+  renderAudit();
+}
+
+/* ---------------- SOC ---------------- */
+const canSoc = () => isAdmin() || roleEnds('_defensive');
+const SEV_CLASS = { critical: 'bad', high: 'bad', medium: 'warn', low: 'blue' };
+const SOC_STATUS_CLASS = { new: 'warn', investigating: 'blue', resolved: 'ok', false_positive: 'muted' };
+let socCache = [], socOpenId = null;
+
+function setSocBadge(n) { $('navSoc').textContent = 'SOC' + (n ? ' (' + n + ')' : ''); }
+async function refreshSocBadge() {
+  const r = await api('/api/soc/summary');
+  if (r.ok) setSocBadge(r.data.open_total || 0);
+}
+
+function renderBaselines(list) {
+  const body = $('socBaseBody');
+  body.replaceChildren();
+  if (!list.length) { emptyRow(body, 6, 'No baselines yet. The first completed scan of a target creates one.'); return; }
+  list.forEach(b => {
+    const tr = body.insertRow();
+    [b.target_ip, b.scan_id == null ? '-' : '#' + b.scan_id, b.ports, b.cves, b.set_by, fmt(b.created_at)].forEach(v => { tr.insertCell().textContent = v == null ? '-' : v; });
+  });
+}
+
+function renderSoc() {
+  const q = $('socFilter').value.trim().toLowerCase();
+  const rows = socCache.filter(a => !q || [a.title, a.target, a.rule_id, a.detail, a.mitre].some(v => String(v == null ? '' : v).toLowerCase().includes(q)));
+  const body = $('socBody');
+  body.replaceChildren();
+  if (!rows.length) { emptyRow(body, 9, 'No alerts to show.'); return; }
+  const senior = canApprove();
+  rows.forEach(a => {
+    const tr = body.insertRow();
+    tr.insertCell().appendChild(pill(a.severity, SEV_CLASS[a.severity] || 'muted'));
+    tr.insertCell().textContent = a.title;
+    tr.insertCell().textContent = a.target == null ? '-' : a.target;
+    tr.insertCell().textContent = String(a.rule_id).replace(/_/g, ' ');
+    tr.insertCell().textContent = 'x' + a.occurrences;
+    tr.insertCell().appendChild(pill(a.status, SOC_STATUS_CLASS[a.status] || 'muted'));
+    tr.insertCell().textContent = a.assigned_name || '-';
+    tr.insertCell().textContent = fmt(a.last_seen);
+    const act = tr.insertCell();
+    act.className = 'actions';
+    act.append(btn('Details', 'ghost', () => showSocDetail(a.id)));
+    if (a.status === 'new') act.append(btn('Take', 'primary', () => socAction(a, 'investigating')));
+    if (senior && (a.status === 'new' || a.status === 'investigating')) {
+      act.append(btn('Resolve', 'primary', () => socAction(a, 'resolved')));
+      act.append(btn('False positive', 'ghost', () => socAction(a, 'false_positive')));
+    }
+    if (senior && (a.status === 'resolved' || a.status === 'false_positive')) {
+      act.append(btn('Reopen', 'ghost', () => socAction(a, 'investigating')));
+    }
+  });
+}
+
+/* autopwn-ai-detail */
+const AI_SELECTS = [
+  ['enabled', 'AI analysis', [['1', 'On'], ['0', 'Off']]],
+  ['mode', 'Mode', [['approval', 'Approval'], ['advisory', 'Advisory']]],
+  ['provider', 'Provider', [['mock', 'Mock (for tests)'], ['claude', 'Claude'], ['ollama', 'Ollama (local)']]],
+  ['min_severity', 'Minimum severity', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['critical', 'Critical']]],
+  ['approver_roles', 'Who may decide', [['admin,senior_defensive', 'Admin and senior defensive'], ['admin', 'Admin only']]]
+];
+const AI_INPUTS = [['model', 'Model', 'text'], ['daily_budget_usd', 'Daily budget (USD)', 'number']];
+function aiText(v) { return typeof v === 'string' ? v : JSON.stringify(v); }
+function aiList(v) { return Array.isArray(v) ? v.map(aiText).join(', ') : ''; }
+function aiBox() {
+  let box = $('socAi');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'socAi';
+    $('socNotes').before(box);
+  }
+  return box;
+}
+async function aiShowVerdict(d) {
+  const box = aiBox();
+  box.replaceChildren();
+  const r = await api('/api/ai/alerts/' + d.id);
+  if (!r.ok || socOpenId !== d.id) return;
+  const v = r.data.verdict;
+  box.append(el('h3', { text: 'AI assessment' }));
+  if (!v) {
+    box.append(el('p', { class: 'muted small', text: r.data.ai_enabled ? 'No AI verdict for this alert yet.' : 'AI analysis is switched off.' }));
+  } else {
+    if (v.injection_suspected) box.append(el('p', { class: 'small', text: 'Warning: the alert text looked like a prompt-injection attempt, so the verdict was capped.' }));
+    const dl = document.createElement('dl');
+    dl.className = $('socList').className;
+    [['Verdict', String(v.verdict).replace(/_/g, ' ')], ['Confidence', v.confidence + '%'], ['Severity', v.severity], ['Summary', v.summary], ['Explanation', v.explanation], ['Attack vector', v.attack_vector], ['MITRE ATT&CK', aiList(v.mitre)], ['Indicators', aiList(Array.isArray(v.indicators) ? v.indicators.map(x => (x && typeof x === 'object') ? (String(x.type || 'indicator') + ': ' + String(x.value === undefined ? '' : x.value)) : x) : v.indicators)], ['Model', ((v.provider || '') + ' ' + (v.model || '')).trim()], ['Created', fmt(v.created_at)]].forEach(p => {
+      if (p[1] == null || p[1] === '') return;
+      dl.append(el('dt', { text: p[0] }), el('dd', { text: String(p[1]) }));
+    });
+    box.append(dl);
+  }
+  (Array.isArray(r.data.actions) ? r.data.actions : []).forEach(a => {
+    box.append(el('p', { class: 'small', text: 'Action #' + a.id + ': ' + a.action + ' on ' + (a.target || '-') + ' (risk ' + a.risk + ') - ' + String(a.state).replace(/_/g, ' ') }));
+  });
+  if (r.data.can_decide) {
+    box.append(btn(v ? 'Analyze again' : 'Analyze with AI', 'primary', async () => {
+      const x = await api('/api/ai/analyze/' + d.id, { method: 'POST', body: { force: !!v } });
+      const st = x.data && x.data.status;
+      toast(x.ok ? ('AI analysis: ' + (st || 'done') + (x.data.message ? ' - ' + x.data.message : '')) : (x.data.error || 'The analysis failed.'), x.ok && st === 'ok' ? 'ok' : 'bad');
+      aiShowVerdict(d);
+      loadAi();
+    }));
+  }
+}
+async function aiSettings() {
+  if (!isAdmin()) return;
+  const r = await api('/api/ai/config');
+  if (!r.ok) return;
+  const s = r.data.settings || {};
+  let panel = $('aiSettings');
+  if (!panel) {
+    panel = document.createElement('details');
+    panel.id = 'aiSettings';
+    panel.append(el('summary', { text: 'AI settings (administrator)' }));
+    const grid = document.createElement('div');
+    grid.className = 'row';
+    AI_SELECTS.forEach(f => {
+      const wrap = el('label', { class: 'small', text: f[1] + ' ' });
+      const sel = document.createElement('select');
+      sel.id = 'aiSet_' + f[0];
+      f[2].forEach(o => {
+        const op = document.createElement('option');
+        op.value = o[0];
+        op.textContent = o[1];
+        sel.append(op);
+      });
+      wrap.append(sel);
+      grid.append(wrap);
+    });
+    AI_INPUTS.forEach(f => {
+      const wrap = el('label', { class: 'small', text: f[1] + ' ' });
+      const inp = document.createElement('input');
+      inp.id = 'aiSet_' + f[0];
+      inp.type = f[2];
+      if (f[2] === 'number') inp.step = '0.5';
+      wrap.append(inp);
+      grid.append(wrap);
+    });
+    panel.append(grid);
+    panel.append(el('p', { class: 'muted small', text: 'The Claude API key is read from the server environment only. It is never stored or shown here.' }));
+    panel.append(btn('Save AI settings', 'primary', aiSaveSettings));
+    $('aiCard').append(panel);
+  }
+  AI_SELECTS.concat(AI_INPUTS).forEach(f => {
+    const i = $('aiSet_' + f[0]);
+    if (i && s[f[0]] != null && document.activeElement !== i) i.value = s[f[0]];
+  });
+}
+async function aiSaveSettings() {
+  const body = {};
+  AI_SELECTS.concat(AI_INPUTS).forEach(f => {
+    const i = $('aiSet_' + f[0]);
+    if (i && i.value !== '') body[f[0]] = i.value;
+  });
+  const r = await api('/api/ai/config', { method: 'POST', body: body });
+  toast(r.ok ? (r.data.message || 'Saved.') : (r.data.error || 'The settings were not saved.'), r.ok ? 'ok' : 'bad');
+  loadAi();
+}
+/* end autopwn-ai-detail */
+/* autopwn-ai-card */
+async function aiAskSecret(o) {
+  const inp = $('askInput');
+  const p = askDialog(Object.assign({ input: true, required: true }, o));
+  if (inp) inp.type = 'password';
+  try { return await p; } finally { if (inp) inp.type = 'text'; }
+}
+function aiCell(tr, text) {
+  const c = tr.insertCell();
+  c.textContent = (text === null || text === undefined || text === '') ? '-' : String(text);
+  return c;
+}
+async function loadAi() {
+  if (!$('aiCard')) return;
+  const state = $('aiState').value;
+  const qs = 'limit=100' + (state ? '&state=' + encodeURIComponent(state) : '');
+  const [s, a] = await Promise.all([api('/api/ai/status'), api('/api/ai/actions?' + qs)]);
+  const body = $('aiBody');
+  body.textContent = '';
+  if (!s.ok || !a.ok) {
+    $('aiNote').textContent = (s.data && s.data.error) || (a.data && a.data.error) || 'The AI status is not available.';
+    emptyRow(body, 8, 'Nothing to show.');
+    return;
+  }
+  const ai = s.data.ai || {}, sum = s.data.actions || {}, counts = sum.counts || {};
+  const chain = s.data.audit_chain || {};
+  $('aiPending').textContent = sum.pending || 0;
+  $('aiDone').textContent = (counts.verified || 0) + (counts.completed || 0);
+  $('aiRolled').textContent = counts.rolled_back || 0;
+  $('aiChain').textContent = chain.intact ? 'Intact' : 'BROKEN';
+  $('aiNote').textContent = 'AI is ' + (ai.enabled ? 'on' : 'off') + ' | mode: ' + ai.mode +
+    ' | provider: ' + ai.provider + ' (' + ai.model + ')' +
+    (ai.kill_switch ? ' | kill switch is ON, actions are paused' : '') +
+    (ai.circuit_open ? ' | circuit breaker is open' : '');
+  aiSettings();
+  const decide = !!a.data.can_decide;
+  const rows = Array.isArray(a.data.actions) ? a.data.actions : [];
+  if (!rows.length) { emptyRow(body, 8, 'No AI actions for this filter.'); return; }
+  rows.forEach(r => {
+    const tr = body.insertRow();
+    aiCell(tr, r.id);
+    aiCell(tr, r.action);
+    aiCell(tr, r.target);
+    aiCell(tr, r.risk);
+    aiCell(tr, r.state);
+    aiCell(tr, r.result || r.reason);
+    aiCell(tr, r.created_at);
+    const act = tr.insertCell();
+    const mk = (label, kind, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn small ' + (cls || '');
+      b.textContent = label;
+      b.addEventListener('click', () => aiDecide(r, kind));
+      act.appendChild(b);
+      act.appendChild(document.createTextNode(' '));
+    };
+    if (decide && r.state === 'pending_approval') { mk('Approve', 'approve'); mk('Reject', 'reject', 'ghost'); }
+    if (decide && r.rollbackable) mk('Roll back', 'rollback', 'ghost');
+    if (!act.firstChild) act.textContent = '-';
+  });
+}
+async function aiDecide(a, kind) {
+  const body = {};
+  const what = a.action + ' on ' + (a.target || '-') + ' (risk ' + a.risk + '). ' + (a.reason || '');
+  if (kind === 'approve') {
+    const ok = await askDialog({ title: 'Approve AI action #' + a.id, text: what, ok: 'Approve' });
+    if (ok === null) return;
+    body.expected_hash = a.approval_hash;
+  } else if (kind === 'reject') {
+    const note = await askDialog({ title: 'Reject AI action #' + a.id, text: what + ' Optional note, saved with the decision.', input: true, ok: 'Reject' });
+    if (note === null) return;
+    if (note) body.note = note;
+  } else {
+    const ok = await askDialog({ title: 'Roll back AI action #' + a.id, text: what, ok: 'Roll back' });
+    if (ok === null) return;
+  }
+  const path = '/api/ai/actions/' + a.id + '/' + kind;
+  let r = await api(path, { method: 'POST', body: body });
+  if (r.status === 428 && r.data.reason === 'step_up_required') {
+    const pw = await aiAskSecret({ title: 'Confirm your password', text: 'This action has a high risk. Type your password to continue.', ok: 'Confirm' });
+    if (pw === null) return;
+    body.password = pw;
+    if (r.data.needs_code) {
+      const code = await askDialog({ title: 'Two-factor code', text: 'Type the code from your authenticator app or a recovery code.', input: true, required: true, ok: 'Confirm' });
+      if (code === null) return;
+      body.code = code;
+    }
+    r = await api(path, { method: 'POST', body: body });
+  }
+  toast(r.ok ? (r.data.message || 'Done.') : (r.data.error || 'The request failed.'), r.ok ? 'ok' : 'bad');
+  loadAi();
+}
+$('aiRefresh').addEventListener('click', loadAi);
+$('aiState').addEventListener('change', loadAi);
+/* end autopwn-ai-card */
+
+
+$('navRedteam').addEventListener('click', function () { if (canRedteam()) loadRedteam(); });
+async function loadSoc() {
+  $('socDetect').classList.toggle('hidden', !canApprove());
+  $('socBaseForm').classList.toggle('hidden', !canApprove());
+  const st = $('socStatus').value, sv = $('socSeverity').value;
+  const qs = ['limit=200'];
+  if (st !== 'all') qs.push('status=' + encodeURIComponent(st));
+  if (sv) qs.push('severity=' + encodeURIComponent(sv));
+  const [a, s, b] = await Promise.all([
+    api('/api/soc/alerts?' + qs.join('&')),
+    api('/api/soc/summary'),
+    api('/api/soc/baselines')
+  ]);
+  if (!a.ok) { toast(a.data.error || 'Could not load the alerts.', 'bad'); return; }
+  socCache = Array.isArray(a.data) ? a.data : [];
+  if (s.ok) {
+    const o = s.data.open_by_severity || {};
+    $('socCrit').textContent = o.critical || 0;
+    $('socHigh').textContent = o.high || 0;
+    $('socMed').textContent = o.medium || 0;
+    $('socLow').textContent = o.low || 0;
+    $('socBase').textContent = s.data.baselines || 0;
+    setSocBadge(s.data.open_total || 0);
+  }
+  renderBaselines(b.ok && Array.isArray(b.data) ? b.data : []);
+  loadAi();
+  renderSoc();
+  loadResponse();
+  loadSocReport();
+}
+
+async function socAction(a, status) {
+  const body = { status: status };
+  if (status === 'resolved' || status === 'false_positive') {
+    const title = (status === 'resolved' ? 'Resolve: ' : 'Mark as false positive: ') + a.title;
+    const note = await askDialog({ title: title, text: 'Write what you found or did. The note is saved with the alert and recorded in the audit log.', input: true, required: true, ok: 'Save' });
+    if (note === null) return;
+    if (note.length < 5) { toast('The note needs at least 5 characters.', 'bad'); return; }
+    body.note = note;
+  } else if (a.status !== 'new') {
+    const ok = await askDialog({ title: 'Reopen alert', text: a.title, ok: 'Reopen' });
+    if (ok === null) return;
+  }
+  const r = await api('/api/soc/alerts/' + a.id, { method: 'PATCH', body: body });
+  toast(r.ok ? (r.data.message || 'Alert updated.') : (r.data.error || 'The update failed.'), r.ok ? 'ok' : 'bad');
+  loadSoc();
+}
+
+async function showSocDetail(id) {
+  const r = await api('/api/soc/alerts/' + id);
+  if (!r.ok) { toast(r.data.error || 'Could not load the alert.', 'bad'); return; }
+  const d = r.data;
+  socOpenId = d.id;
+  $('socTitle').textContent = d.title;
+  const list = $('socList');
+  list.replaceChildren();
+  [['Severity', d.severity], ['Status', String(d.status).replace(/_/g, ' ')], ['Rule', d.rule_id], ['Target', d.target], ['Details', d.detail], ['MITRE ATT&CK', d.mitre], ['Seen', d.occurrences + ' time(s)'], ['First seen', fmt(d.first_seen)], ['Last seen', fmt(d.last_seen)], ['Assigned to', d.assigned_name], ['Resolved at', fmt(d.resolved_at)]].forEach(pair => {
+    if (pair[1] == null || pair[1] === '') return;
+    list.append(el('dt', { text: pair[0] }), el('dd', { text: String(pair[1]) }));
+  });
+  const box = $('socNotes');
+  box.replaceChildren();
+  const notes = Array.isArray(d.notes) ? d.notes : [];
+  if (!notes.length) box.append(el('p', { class: 'muted small', text: 'No notes yet.' }));
+  notes.forEach(n => box.append(el('p', { class: 'small' }, el('b', { text: (n.full_name || n.email || 'Unknown') + ' - ' + fmt(n.created_at) }), el('br'), document.createTextNode(n.note))));
+  $('socNoteInput').value = '';
+  aiShowVerdict(d);
+  if (!$('dlgSoc').open) $('dlgSoc').showModal();
+}
+
+$('socNoteAdd').addEventListener('click', async () => {
+  const note = $('socNoteInput').value.trim();
+  if (note.length < 5) { toast('The note needs at least 5 characters.', 'bad'); return; }
+  const r = await api('/api/soc/alerts/' + socOpenId + '/notes', { method: 'POST', body: { note: note } });
+  toast(r.ok ? (r.data.message || 'Note added.') : (r.data.error || 'Could not add the note.'), r.ok ? 'ok' : 'bad');
+  if (r.ok) showSocDetail(socOpenId);
+});
+
+$('socDetect').addEventListener('click', async () => {
+  const r = await api('/api/soc/detect', { method: 'POST', body: {} });
+  toast(r.ok ? ('Detection finished: ' + r.data.new_alerts + ' new, ' + r.data.updated_alerts + ' updated.') : (r.data.error || 'Detection failed.'), r.ok ? 'ok' : 'bad');
+  if (r.ok) loadSoc();
+});
+
+$('socBaseBtn').addEventListener('click', async () => {
+  const raw = $('socScanId').value.trim();
+  if (!/^[0-9]+$/.test(raw)) { toast('Enter the scan number, digits only.', 'bad'); return; }
+  const ok = await askDialog({ title: 'Accept scan #' + raw + ' as baseline', text: 'This scan becomes the approved state of its target. Future scans are compared with it.', ok: 'Accept baseline' });
+  if (ok === null) return;
+  const r = await api('/api/soc/baseline', { method: 'POST', body: { scan_id: parseInt(raw, 10) } });
+  toast(r.ok ? (r.data.message || 'Baseline updated.') : (r.data.error || 'Could not update the baseline.'), r.ok ? 'ok' : 'bad');
+  if (r.ok) { $('socScanId').value = ''; loadSoc(); }
+});
+
+let respMode = 'monitor';
+const RESP_CLASS = { executed: 'ok', simulated: 'blue', blocked: 'warn', failed: 'bad' };
+
+function renderResponse(d) {
+  respMode = d.mode === 'active' ? 'active' : 'monitor';
+  const active = respMode === 'active';
+  $('socRespMode').replaceChildren(pill(active ? 'Active mode' : 'Monitor mode', active ? 'bad' : 'blue'));
+  $('socRespNote').textContent = active
+    ? 'Active: the playbooks act on their own and every action is logged.'
+    : 'Monitor: the playbooks only record what they would do. Nothing is changed.';
+  const sch = d.scheduler;
+  let schedText = '';
+  if (sch && !sch.enabled) schedText = 'The background monitor is switched off.';
+  else if (sch) schedText = 'Background monitor runs every ' + Math.max(1, Math.round(sch.interval_seconds / 60)) + ' min. ' + (sch.last_run_at ? 'Last run: ' + fmt(sch.last_run_at) + ', result: ' + sch.last_status + '.' : 'Waiting for the first run.');
+  $('socSchedNote').textContent = schedText;
+  const toggle = $('socRespToggle');
+  toggle.classList.toggle('hidden', !isAdmin());
+  toggle.textContent = active ? 'Switch to monitor mode' : 'Switch to active mode';
+
+  const pb = $('socPlayBody');
+  pb.replaceChildren();
+  (Array.isArray(d.playbooks) ? d.playbooks : []).forEach(p => {
+    const tr = pb.insertRow();
+    [p.rule_id, String(p.action).replace(/_/g, ' '), p.summary].forEach(v => { tr.insertCell().textContent = v == null ? '' : v; });
+  });
+
+  const body = $('socRespBody');
+  body.replaceChildren();
+  const acts = Array.isArray(d.actions) ? d.actions : [];
+  if (!acts.length) { emptyRow(body, 6, 'No automatic actions yet.'); return; }
+  acts.forEach(a => {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = fmt(a.created_at);
+    tr.insertCell().textContent = '#' + a.alert_id + (a.alert_title ? ' ' + a.alert_title : '');
+    tr.insertCell().textContent = String(a.action).replace(/_/g, ' ');
+    tr.insertCell().appendChild(pill(a.status, RESP_CLASS[a.status] || 'muted'));
+    tr.insertCell().textContent = a.mode;
+    tr.insertCell().textContent = a.detail == null ? '' : a.detail;
+  });
+}
+
+async function loadResponse() {
+  const r = await api('/api/soc/response');
+  if (!r.ok) { toast(r.data.error || 'Could not load the automatic response.', 'bad'); return; }
+  renderResponse(r.data);
+}
+
+$('socRespToggle').addEventListener('click', async () => {
+  const next = respMode === 'active' ? 'monitor' : 'active';
+  const text = next === 'active'
+    ? 'In active mode the playbooks suspend accounts and request fixes on their own. Administrator accounts, the platform host and targets outside the whitelist are never touched, and nothing runs while the kill switch is on.'
+    : 'In monitor mode the playbooks only record what they would do.';
+  const ok = await askDialog({ title: 'Switch to ' + next + ' mode', text: text, ok: 'Switch', danger: next === 'active' });
+  if (ok === null) return;
+  const r = await api('/api/soc/response/mode', { method: 'POST', body: { mode: next } });
+  toast(r.ok ? (r.data.message || 'Mode changed.') : (r.data.error || 'Could not change the mode.'), r.ok ? 'ok' : 'bad');
+  loadResponse();
+});
+
+$('socFilter').addEventListener('input', renderSoc);
+$('socStatus').addEventListener('change', loadSoc);
+$('socSeverity').addEventListener('change', loadSoc);
+$('socRefresh').addEventListener('click', loadSoc);
+
+/* ---- Two-factor UI: start ---- */
+let tfRecoveryMode = false;
+let tfState = 'off';
+
+/* Sign-in, second step */
+function tfSetMode(recovery) {
+  tfRecoveryMode = !!recovery;
+  $('tfCodeBlock').classList.toggle('hidden', tfRecoveryMode);
+  $('tfRecoveryBlock').classList.toggle('hidden', !tfRecoveryMode);
+  $('tfLoginSwitch').textContent = tfRecoveryMode ? 'Use the authenticator code instead' : 'Use a recovery code instead';
+  $('tfLoginCode').value = '';
+  $('tfLoginRecovery').value = '';
+  showErr('tfLoginErr', '');
+  $(tfRecoveryMode ? 'tfLoginRecovery' : 'tfLoginCode').focus();
+}
+
+function showTwoFactorStep() {
+  only('viewTwoFactor');
+  tfSetMode(false);
+}
+
+$('tfLoginSwitch').addEventListener('click', e => { e.preventDefault(); tfSetMode(!tfRecoveryMode); });
+$('tfLoginBack').addEventListener('click', e => { e.preventDefault(); showLogin(''); });
+
+$('tfLoginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('tfLoginErr', '');
+  const body = {};
+  if (tfRecoveryMode) body.recovery_code = $('tfLoginRecovery').value.trim();
+  else body.code = $('tfLoginCode').value.replace(/\s+/g, '');
+  if (!(body.recovery_code || body.code)) return showErr('tfLoginErr', tfRecoveryMode ? 'Enter a recovery code.' : 'Enter the 6 digit code.');
+  $('tfLoginBtn').disabled = true;
+  const r = await api('/api/login/2fa', { method: 'POST', body: body });
+  $('tfLoginBtn').disabled = false;
+  if (!r.ok) {
+    const expired = r.status === 401 && /expired/i.test(r.data.error || '');
+    if (r.status === 429 || r.status === 403 || expired) { showLogin(r.data.error || 'Please sign in again.'); return; }
+    $('tfLoginCode').value = '';
+    $('tfLoginRecovery').value = '';
+    showErr('tfLoginErr', r.data.error || 'Verification failed.');
+    return;
+  }
+  me = r.data.user;
+  if (r.data.must_change_password) showChangePw(); else enterApp();
+});
+
+/* Administrator settings dialog */
+function tfShow(state) {
+  tfState = state;
+  [['Off', 'off'], ['Setup', 'setup'], ['Codes', 'codes'], ['On', 'on']].forEach(p => {
+    $('tfPanel' + p[0]).classList.toggle('hidden', p[1] !== state);
+  });
+  $('tfPrimary').classList.toggle('hidden', state === 'on');
+  $('tfRenew').classList.toggle('hidden', state !== 'on');
+  $('tfOff').classList.toggle('hidden', state !== 'on');
+  $('tfPrimary').textContent = state === 'setup' ? 'Turn on' : (state === 'codes' ? 'I saved them' : 'Start setup');
+  showErr('tfErr', '');
+}
+
+function tfClear() {
+  ['tfOffPass', 'tfSetupCode', 'tfOnPass', 'tfOnCode', 'tfSecret', 'tfAccount'].forEach(i => { $(i).value = ''; });
+  $('tfCodes').textContent = '';
+}
+
+async function tfLoad() {
+  tfClear();
+  const r = await api('/api/admin/2fa/status');
+  if (!r.ok) { tfShow('off'); showErr('tfErr', r.data.error || 'Could not load the status.'); return; }
+  if (r.data.enabled) {
+    $('tfStatus').textContent = 'Status: ON';
+    $('tfLeft').textContent = 'Recovery codes left: ' + r.data.recovery_codes_left + '.';
+    tfShow('on');
+  } else {
+    $('tfStatus').textContent = 'Status: OFF';
+    tfShow('off');
   }
 }
 
-function pollStatus(jobId) {
-  pollTimer = setInterval(async () => {
-    const res = await fetch(`/api/pipeline/status/${jobId}`);
-    const data = await res.json();
+function tfShowCodes(list) {
+  tfShow('codes');
+  $('tfStatus').textContent = 'Status: ON';
+  $('tfCodes').textContent = (list || []).join('\n');
+}
 
-    document.getElementById('step_recon').className = 'step';
-    document.getElementById('step_exploit').className = 'step';
-    document.getElementById('step_complete').className = 'step';
+$('tfBtn').addEventListener('click', () => { $('dlgTf').showModal(); tfLoad(); });
+$('dlgTf').addEventListener('close', () => { tfClear(); });
+$('dlgTf').addEventListener('cancel', e => {
+  if (tfState === 'codes') { e.preventDefault(); showErr('tfErr', 'Save the recovery codes first, then press "I saved them".'); }
+});
+$('tfClose').addEventListener('click', () => {
+  if (tfState === 'codes') return showErr('tfErr', 'Save the recovery codes first, then press "I saved them".');
+  $('dlgTf').close();
+});
 
-    if (data.step === 'running_recon' || data.step === 'starting_recon') {
-      document.getElementById('step_recon').className = 'step active';
-    } else if (data.step === 'exploiting') {
-      document.getElementById('step_recon').className = 'step done';
-      document.getElementById('step_exploit').className = 'step active';
-    } else if (data.step === 'complete') {
-      document.getElementById('step_recon').className = 'step done';
-      document.getElementById('step_exploit').className = 'step done';
-      document.getElementById('step_complete').className = 'step done';
+$('tfCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('tfCodes').textContent); toast('Recovery codes copied.', 'ok'); }
+  catch (e) { toast('Could not copy. Select the codes and copy them by hand.', 'bad'); }
+});
+
+$('tfForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('tfErr', '');
+  if (tfState === 'off') {
+    const r = await api('/api/admin/2fa/setup', { method: 'POST', body: { password: $('tfOffPass').value }, keepSession: true });
+    if (!r.ok) return showErr('tfErr', r.data.error || 'Could not start the setup.');
+    $('tfOffPass').value = '';
+    tfShow('setup');
+    $('tfAccount').value = r.data.account || '';
+    $('tfSecret').value = r.data.secret_grouped || r.data.secret || '';
+    $('tfSetupCode').focus();
+  } else if (tfState === 'setup') {
+    const code = $('tfSetupCode').value.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) return showErr('tfErr', 'Enter the 6 digit code from your app.');
+    const r = await api('/api/admin/2fa/enable', { method: 'POST', body: { code: code }, keepSession: true });
+    if (!r.ok) return showErr('tfErr', r.data.error || 'Could not turn two-factor authentication on.');
+    $('tfSecret').value = '';
+    $('tfSetupCode').value = '';
+    tfShowCodes(r.data.recovery_codes);
+    toast(r.data.message || 'Two-factor authentication is on.', 'ok');
+  } else if (tfState === 'codes') {
+    tfLoad();
+  }
+});
+
+$('tfRenew').addEventListener('click', async () => {
+  showErr('tfErr', '');
+  const code = $('tfOnCode').value.replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(code)) return showErr('tfErr', 'Enter the 6 digit code from your app.');
+  const r = await api('/api/admin/2fa/recovery-codes', { method: 'POST', body: { password: $('tfOnPass').value, code: code }, keepSession: true });
+  if (!r.ok) return showErr('tfErr', r.data.error || 'Could not create new recovery codes.');
+  $('tfOnPass').value = '';
+  $('tfOnCode').value = '';
+  tfShowCodes(r.data.recovery_codes);
+  toast(r.data.message || 'New recovery codes created.', 'ok');
+});
+
+$('tfOff').addEventListener('click', async () => {
+  showErr('tfErr', '');
+  const raw = $('tfOnCode').value.trim();
+  const digits = raw.replace(/\s+/g, '');
+  const body = { password: $('tfOnPass').value };
+  if (/^\d{6}$/.test(digits)) body.code = digits;
+  else if (raw) body.recovery_code = raw;
+  else return showErr('tfErr', 'Enter a code from your app or a recovery code.');
+  const r = await api('/api/admin/2fa/disable', { method: 'POST', body: body, keepSession: true });
+  if (!r.ok) return showErr('tfErr', r.data.error || 'Could not turn two-factor authentication off.');
+  toast(r.data.message || 'Two-factor authentication is off.', 'ok');
+  tfLoad();
+});
+/* ---- Two-factor UI: end ---- */
+
+/* ---- Kill switch: start ---- */
+let ksActive = false;
+
+function renderKillSwitch(s) {
+  ksActive = !!s && Number(s.kill_switch_active) === 1;
+  $('ksState').replaceChildren(pill(ksActive ? 'ACTIVE' : 'OFF', ksActive ? 'bad' : 'ok'));
+  const detail = $('ksDetail');
+  if (ksActive) {
+    const who = s.kill_switch_activated_by || 'unknown';
+    const when = s.kill_switch_activated_at ? fmt(s.kill_switch_activated_at) : 'unknown time';
+    detail.textContent = 'Activated by ' + who + ' at ' + when + '. Reason: ' + (s.kill_switch_reason || '-');
+  } else {
+    detail.textContent = 'The platform is running normally.';
+  }
+  $('ksToggle').textContent = ksActive ? 'Deactivate kill switch' : 'Activate kill switch';
+  $('ksToggle').classList.toggle('hidden', !isAdmin());
+}
+
+async function loadKillSwitch() {
+  $('tfBtn').classList.toggle('hidden', !isAdmin());
+  if (!isAdmin()) return;
+  const r = await api('/api/admin/killswitch/status');
+  if (!r.ok) { toast(r.data.error || 'Could not load the kill switch status.', 'bad'); return; }
+  renderKillSwitch(r.data);
+}
+
+$('ksToggle').addEventListener('click', async () => {
+  if (ksActive) {
+    const ok = await askDialog({ title: 'Deactivate the kill switch', text: 'The platform resumes normal work and the automatic SOC response can run again.', ok: 'Deactivate' });
+    if (ok === null) return;
+    const r = await api('/api/admin/killswitch/deactivate', { method: 'POST', body: {} });
+    toast(r.ok ? (r.data.message || 'Kill switch deactivated.') : (r.data.error || 'Could not deactivate the kill switch.'), r.ok ? 'ok' : 'bad');
+  } else {
+    const answer = await askDialog({ title: 'Activate the kill switch', text: 'Every action except sign-in and the administrator pages is blocked until you deactivate it. Enter a reason for the audit log.', ok: 'Activate', danger: true, input: true });
+    if (answer === null) return;
+    const reason = typeof answer === 'string' ? answer.trim() : '';
+    const r = await api('/api/admin/killswitch/activate', { method: 'POST', body: { reason: reason } });
+    toast(r.ok ? (r.data.message || 'Kill switch activated.') : (r.data.error || 'Could not activate the kill switch.'), r.ok ? 'ok' : 'bad');
+  }
+  loadKillSwitch();
+});
+/* ---- Kill switch: end ---- */
+
+/* ---- SOC reports: start ---- */
+const SOC_REP_SEVERITIES = ['critical', 'high', 'medium', 'low'];
+const SOC_REP_SEV_CLASS = { critical: 'bad', high: 'warn', medium: 'blue', low: 'muted' };
+const SOC_REP_STATUS_CLASS = { new: 'warn', investigating: 'blue', resolved: 'ok', false_positive: 'muted' };
+const SOC_REP_OUTCOME_CLASS = { executed: 'ok', simulated: 'blue', blocked: 'warn', failed: 'bad' };
+
+function socRepLabel(text) {
+  return String(text == null ? '-' : text).split('_').join(' ');
+}
+
+function drawSocBars(id, items, emptyText) {
+  const box = $(id);
+  box.replaceChildren();
+  const max = items.reduce((m, it) => Math.max(m, it.value), 0);
+  if (items.length === 0 || max === 0) {
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.textContent = emptyText;
+    box.append(note);
+    return;
+  }
+  items.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'rep-row';
+    const label = document.createElement('span');
+    label.className = 'rep-label';
+    label.textContent = it.label;
+    label.title = it.label;
+    const track = document.createElement('div');
+    track.className = 'rep-track';
+    const fill = document.createElement('div');
+    fill.className = 'rep-fill ' + (it.cls || 'blue');
+    fill.style.width = Math.max(2, Math.round(it.value * 100 / max)) + '%';
+    track.append(fill);
+    const val = document.createElement('span');
+    val.className = 'rep-val';
+    val.textContent = String(it.value);
+    row.append(label, track, val);
+    box.append(row);
+  });
+}
+
+function drawSocTrend(id, series) {
+  const box = $(id);
+  box.replaceChildren();
+  const total = series.reduce((s, p) => s + p.count, 0);
+  if (series.length === 0 || total === 0) {
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.textContent = 'No alerts in this period.';
+    box.append(note);
+    return;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 640, H = 190, L = 34, R = 10, T = 12, B = 26;
+  const max = Math.max(1, ...series.map(p => p.count));
+  const last = series.length - 1;
+  const step = last > 0 ? (W - L - R) / last : 0;
+  const x = i => L + i * step;
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('class', 'rep-svg');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Alerts per day');
+  const add = (name, attrs, text) => {
+    const el = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+    if (text != null) el.textContent = text;
+    svg.append(el);
+    return el;
+  };
+  [0, 0.5, 1].forEach(f => {
+    const v = Math.round(max * f);
+    add('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'rep-grid' });
+    add('text', { x: L - 6, y: y(v) + 4, class: 'rep-axis', 'text-anchor': 'end' }, String(v));
+  });
+  const points = series.map((p, i) => x(i).toFixed(1) + ',' + y(p.count).toFixed(1)).join(' ');
+  add('polyline', { points: points, class: 'rep-line' });
+  series.forEach((p, i) => {
+    if (p.count === 0) return;
+    const dot = add('circle', { cx: x(i).toFixed(1), cy: y(p.count).toFixed(1), r: 3.5, class: 'rep-dot' });
+    const tip = document.createElementNS(NS, 'title');
+    tip.textContent = p.date + ': ' + p.count;
+    dot.append(tip);
+  });
+  const marks = [0, Math.floor(last / 2), last].filter((v, i, arr) => arr.indexOf(v) === i);
+  marks.forEach(i => {
+    const anchor = i === 0 ? 'start' : (i === last ? 'end' : 'middle');
+    add('text', { x: x(i), y: H - 8, class: 'rep-axis', 'text-anchor': anchor }, series[i].date.slice(5));
+  });
+  box.append(svg);
+}
+
+function renderSocReport(d) {
+  $('repTotal').textContent = String(d.totals.alerts);
+  $('repOpen').textContent = String(d.totals.open);
+  $('repFp').textContent = d.false_positive_rate == null ? '-' : d.false_positive_rate + '%';
+  $('repMttr').textContent = d.avg_resolve_hours == null ? '-' : d.avg_resolve_hours + ' h';
+  $('repResp').textContent = String(d.responses.total);
+  $('socRepNote').textContent = 'Period: last ' + d.days + ' days, UTC. Generated ' + d.generated_at + '.';
+  drawSocTrend('socRepTrend', d.daily);
+  drawSocBars('socRepSev', SOC_REP_SEVERITIES.map(k => ({ label: k, value: d.by_severity[k] || 0, cls: SOC_REP_SEV_CLASS[k] })), 'No alerts in this period.');
+  drawSocBars('socRepStatus', Object.keys(SOC_REP_STATUS_CLASS).map(k => ({ label: socRepLabel(k), value: d.by_status[k] || 0, cls: SOC_REP_STATUS_CLASS[k] })), 'No alerts in this period.');
+  drawSocBars('socRepRules', d.by_rule.map(it => ({ label: socRepLabel(it.rule_id), value: it.count, cls: 'blue' })), 'No alerts in this period.');
+  drawSocBars('socRepTargets', d.top_targets.map(it => ({ label: it.target, value: it.count, cls: 'blue' })), 'No alerts with a target in this period.');
+  drawSocBars('socRepOutcome', Object.keys(SOC_REP_OUTCOME_CLASS).map(k => ({ label: k, value: d.responses.by_status[k] || 0, cls: SOC_REP_OUTCOME_CLASS[k] })), 'No automatic actions in this period.');
+  drawSocBars('socRepActions', d.responses.by_action.map(it => ({ label: socRepLabel(it.action), value: it.count, cls: 'blue' })), 'No automatic actions in this period.');
+}
+
+async function loadSocReport() {
+  const r = await api('/api/soc/report?days=' + encodeURIComponent($('socRepDays').value));
+  if (r.ok) {
+    renderSocReport(r.data);
+  } else {
+    toast((r.data && r.data.error) || 'Could not load the report.', 'bad');
+  }
+}
+
+$('socRepDays').addEventListener('change', loadSocReport);
+$('socRepRefresh').addEventListener('click', loadSocReport);
+$('socRepCsv').addEventListener('click', () => {
+  window.location.assign('/api/soc/report.csv?days=' + encodeURIComponent($('socRepDays').value));
+});
+/* ---- SOC reports: end ---- */
+
+/* ---------------- Target requests and whitelist ---------------- */
+
+/* autopwn-redteam-card */
+let rtCache = [];
+function rtCell(tr, text) {
+  const c = tr.insertCell();
+  c.textContent = (text === null || text === undefined || text === '') ? '-' : String(text);
+  return c;
+}
+async function loadRedteam() {
+  if (!$('rtCard')) return;
+  const status = $('rtState').value;
+  const qs = 'limit=50' + (status ? '&status=' + encodeURIComponent(status) : '');
+  const r = await api('/api/redteam/plans?' + qs);
+  const body = $('rtBody');
+  body.textContent = '';
+  if (!r.ok) {
+    $('rtNote').textContent = (r.data && r.data.error) || 'Redteam plans are not available.';
+    emptyRow(body, 7, 'Nothing to show.');
+    return;
+  }
+  const rows = Array.isArray(r.data.plans) ? r.data.plans : [];
+  rtCache = rows;
+  $('rtPending').textContent = rows.filter(p => p.status === 'pending').length;
+  $('rtApproved').textContent = rows.filter(p => p.status === 'approved').length;
+  $('rtRejected').textContent = rows.filter(p => p.status === 'rejected').length;
+  if (!rows.length) { emptyRow(body, 7, 'No redteam plans for this filter.'); return; }
+  rows.forEach(p => {
+    const tr = body.insertRow();
+    rtCell(tr, p.id);
+    rtCell(tr, p.target);
+    rtCell(tr, p.status);
+    rtCell(tr, p.reason);
+    rtCell(tr, p.created_at);
+    rtCell(tr, p.decided_by);
+    const act = tr.insertCell();
+    const mk = (label, fn, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn small ' + (cls || '');
+      b.textContent = label;
+      b.addEventListener('click', fn);
+      act.appendChild(b);
+      act.appendChild(document.createTextNode(' '));
+    };
+    mk('View', () => rtShowDetail(p.id));
+    if (p.status === 'pending') {
+      mk('Approve', () => rtDecide(p, 'approve'));
+      mk('Reject', () => rtDecide(p, 'reject'), 'ghost');
     }
-
-    if (data.status === 'done') {
-      clearInterval(pollTimer);
-      showResults(data.scan_id);
-    } else if (data.status === 'error') {
-      clearInterval(pollTimer);
-      setError('Pipeline failed: ' + data.error);
-      document.getElementById('startBtn').disabled = false;
+    if (!act.firstChild) act.textContent = '-';
+  });
+}
+async function rtBuildPlan() {
+  const scanId = $('rtScanId').value.trim();
+  const target = $('rtTarget').value.trim();
+  if (!scanId || !target) { toast('Scan ID and target are both required.', 'bad'); return; }
+  const r = await api('/api/redteam/plans/build', { method: 'POST', body: { scan_id: Number(scanId), target: target } });
+  if (!r.ok) { toast(r.data.error || 'Could not build a plan.', 'bad'); return; }
+  if (!r.data.built) { toast(r.data.message || 'No catalog technique matched this scan.', 'ok'); return; }
+  toast('Plan #' + r.data.plan_id + ' built with ' + r.data.item_count + ' item(s).', 'ok');
+  loadRedteam();
+}
+async function rtDecide(p, kind) {
+  const what = 'Plan #' + p.id + ' on ' + p.target + '. ' + (p.reason || '');
+  if (kind === 'approve') {
+    const ok = await askDialog({ title: 'Approve plan #' + p.id, text: what, ok: 'Approve' });
+    if (ok === null) return;
+    const r = await api('/api/redteam/plans/' + p.id + '/approve', { method: 'POST', body: {} });
+    toast(r.ok ? 'Plan approved.' : (r.data.error || 'Could not approve.'), r.ok ? 'ok' : 'bad');
+  } else {
+    const note = await askDialog({ title: 'Reject plan #' + p.id, text: what + ' Optional note.', input: true, ok: 'Reject' });
+    if (note === null) return;
+    const body = note ? { reason: note } : {};
+    const r = await api('/api/redteam/plans/' + p.id + '/reject', { method: 'POST', body: body });
+    toast(r.ok ? 'Plan rejected.' : (r.data.error || 'Could not reject.'), r.ok ? 'ok' : 'bad');
+  }
+  loadRedteam();
+}
+async function rtShowDetail(planId) {
+  const r = await api('/api/redteam/plans/' + planId);
+  const el = $('rtDetail');
+  if (!r.ok) { el.textContent = r.data.error || 'Could not load plan detail.'; return; }
+  const plan = r.data.plan, items = Array.isArray(r.data.items) ? r.data.items : [];
+  el.textContent = '';
+  const h = document.createElement('h3');
+  h.textContent = 'Plan #' + plan.id + ' - ' + plan.target + ' (' + plan.status + ')';
+  el.appendChild(h);
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>#</th><th>Technique</th><th>Target detail</th><th>Rationale</th><th>Last result</th><th>Actions</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  table.appendChild(tbody);
+  items.forEach(it => {
+    const tr = tbody.insertRow();
+    rtCell(tr, it.seq);
+    rtCell(tr, it.technique_id);
+    rtCell(tr, it.target_detail);
+    rtCell(tr, it.rationale);
+    rtCell(tr, it.last_result_status);
+    const act = tr.insertCell();
+    if (plan.status === 'approved') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn small';
+      b.textContent = 'Run';
+      b.addEventListener('click', async () => {
+        const r2 = await api('/api/redteam/plans/' + planId + '/items/' + it.id + '/run', { method: 'POST', body: {} });
+        toast(r2.ok ? ('Result: ' + r2.data.result.status) : (r2.data.error || 'Run failed.'), r2.ok ? 'ok' : 'bad');
+        rtShowDetail(planId);
+      });
+      act.appendChild(b);
+    } else {
+      act.textContent = '-';
     }
+  });
+  wrap.appendChild(table);
+  el.appendChild(wrap);
+}
+$('rtBuild').addEventListener('click', rtBuildPlan);
+$('rtRefresh').addEventListener('click', loadRedteam);
+$('rtState').addEventListener('change', loadRedteam);
+/* end autopwn-redteam-card */
+const REQUEST_TYPES = {
+  domain: ['Domain', 'Ownership is verified with a DNS TXT record that you publish.'],
+  company_ip: ['Company IP address', 'Your company domain is taken from your account email and verified automatically.'],
+  lab_ip: ['Lab IP address', 'Only for accounts with an academic (.edu) email address.'],
+  home_ip: ['Home IP address', 'Cannot be verified automatically, so an administrator always reviews it.']
+};
+const DECISION_CLASS = { pending: 'warn', manual_queue: 'warn', auto_approved: 'ok', admin_approved: 'ok', auto_rejected: 'bad', admin_rejected: 'bad' };
+const VERIFY_CLASS = { unverified: 'warn', verified: 'ok', failed: 'bad' };
+const decisionPill = d => pill(d, DECISION_CLASS[d] || 'muted');
+const typeLabel = t => (REQUEST_TYPES[t] || [t])[0];
+const isRed = () => !isAdmin() && roleEnds('_offensive');
+
+function toDate(s) {
+  let t = String(s).trim().replace(' ', 'T');
+  if (!/[zZ]$|[+-]\d\d:?\d\d$/.test(t)) t += 'Z';
+  return new Date(t);
+}
+
+function whitelistStatus(w) {
+  if (w.authorization_request_id == null) return ['Active', 'ok', 'Never expires'];
+  if (w.request_decision !== 'auto_approved' && w.request_decision !== 'admin_approved') return ['Revoked', 'bad', '-'];
+  if (w.expires_at && toDate(w.expires_at) <= new Date()) return ['Expired', 'warn', fmt(w.expires_at)];
+  return ['Active', 'ok', w.expires_at ? fmt(w.expires_at) : 'Never expires'];
+}
+
+async function removeWhitelist(w) {
+  const ok = await askDialog({ title: 'Remove ' + w.ip_or_cidr, text: 'Scans of this target stop being authorized immediately.', ok: 'Remove', danger: true });
+  if (ok === null) return;
+  const r = await api('/api/whitelist/' + w.id, { method: 'DELETE' });
+  toast(resultText(r, 'Removed.'), r.ok ? 'ok' : 'bad');
+  loadWhitelist();
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('Copied.', 'ok'); }
+  catch (e) { toast('Copy failed. Select the text and copy it manually.', 'bad'); }
+}
+
+function updateRequestHelp() {
+  const t = $('rqType').value;
+  $('rqHelp').textContent = REQUEST_TYPES[t] ? REQUEST_TYPES[t][1] : '';
+  $('rqDomainRow').classList.toggle('hidden', t !== 'company_ip');
+}
+
+function showDnsPanel(id, target, name, value) {
+  const card = $('rqInfo');
+  card.replaceChildren(
+    el('h2', { text: 'Verify ownership of ' + target }),
+    el('p', { class: 'muted small', text: 'Publish this DNS TXT record at your DNS provider and wait for it to propagate. Press Verify only afterwards: failed attempts can count against your trust score.' }),
+    el('dl', {}, el('dt', { text: 'Record name' }), el('dd', { text: name }), el('dt', { text: 'Record value' }), el('dd', { text: value })),
+    el('div', { class: 'row', style: 'margin-top:12px' },
+      btn('Copy name', 'ghost', () => copyText(name)),
+      btn('Copy value', 'ghost', () => copyText(value)),
+      btn('Verify DNS', '', () => verifyDns(id)))
+  );
+  card.classList.remove('hidden');
+}
+
+function showRequestResult(d) {
+  const card = $('rqInfo');
+  card.replaceChildren(
+    el('h2', { text: 'Request #' + d.request_id + ' submitted' }),
+    el('p', { class: 'muted', text: d.detail || '' }),
+    el('p', {}, 'Decision: ', decisionPill(d.decision || 'pending'), d.risk_score != null ? ' (risk score ' + d.risk_score + ')' : '')
+  );
+  card.classList.remove('hidden');
+}
+
+async function showDnsRecord(q) {
+  const r = await api('/api/targets/' + q.id + '/instructions');
+  if (!r.ok) { toast(r.data.error || 'Could not load the DNS record.', 'bad'); return; }
+  showDnsPanel(q.id, q.target, r.data.record_name, r.data.record_value);
+}
+
+async function verifyDns(id) {
+  const r = await api('/api/targets/' + id + '/verify-dns');
+  toast(r.data.message || r.data.error || (r.ok ? 'Verified.' : 'Verification failed.'), r.ok ? 'ok' : 'bad');
+  if (r.ok) $('rqInfo').classList.add('hidden');
+  loadMyRequests();
+}
+
+async function loadMyRequests() {
+  const r = await api('/api/targets');
+  const body = $('rqMineBody');
+  body.replaceChildren();
+  if (!r.ok) { toast(r.data.error || 'Could not load your requests.', 'bad'); return; }
+  const rows = Array.isArray(r.data) ? r.data : [];
+  if (!rows.length) { emptyRow(body, 8, 'You have not requested any targets yet.'); return; }
+  rows.forEach(q => {
+    const tr = body.insertRow();
+    [q.id, q.target, typeLabel(q.target_type)].forEach(v => { tr.insertCell().textContent = v; });
+    tr.insertCell().appendChild(pill(q.verification_status, VERIFY_CLASS[q.verification_status]));
+    tr.insertCell().appendChild(decisionPill(q.decision));
+    tr.insertCell().textContent = q.risk_score == null ? '-' : q.risk_score;
+    tr.insertCell().textContent = fmt(q.created_at);
+    const act = tr.insertCell();
+    act.className = 'actions';
+    if (q.verification_method === 'dns_txt' && q.verification_status !== 'verified' && q.decision === 'pending') {
+      act.append(btn('DNS record', 'ghost', () => showDnsRecord(q)), btn('Verify DNS', '', () => verifyDns(q.id)));
+    }
+  });
+}
+
+function setRequestBadge(n) { $('navReq').textContent = 'Requests' + (n ? ' (' + n + ')' : ''); }
+async function refreshRequestBadge() {
+  if (!isAdmin()) return;
+  const r = await api('/api/admin/queue');
+  if (r.ok && typeof r.data.pending_count === 'number') setRequestBadge(r.data.pending_count);
+}
+
+async function decideRequest(q, kind) {
+  let body = {};
+  if (kind === 'approve') {
+    const ok = await askDialog({ title: 'Approve request #' + q.id, text: q.full_name + ' asked to assess ' + q.target + '. Approving adds it to the whitelist (a domain is added by the addresses it resolves to) until the authorization expires.', ok: 'Approve' });
+    if (ok === null) return;
+  } else {
+    const note = await askDialog({ title: 'Reject request #' + q.id, text: 'Rejecting several requests of one user in a single day pauses that account automatically.', input: true, required: true, ok: 'Reject', danger: true });
+    if (note === null) return;
+    body = { note };
+  }
+  lock('v-requests', true);
+  const r = await api('/api/admin/queue/' + q.id + '/' + kind, { method: 'POST', body });
+  const text = r.ok && Array.isArray(r.data.whitelisted) ? r.data.message + ' Whitelisted: ' + r.data.whitelisted.join(', ') : resultText(r, 'Done.');
+  toast(text, r.ok ? 'ok' : 'bad');
+  await loadRequests();
+  lock('v-requests', false);
+}
+
+async function loadQueue() {
+  const r = await api('/api/admin/queue');
+  const body = $('rqQueueBody');
+  body.replaceChildren();
+  if (!r.ok) { toast(r.data.error || 'Could not load the approval queue.', 'bad'); return; }
+  const rows = Array.isArray(r.data.queue) ? r.data.queue : [];
+  setRequestBadge(rows.length);
+  $('rqQueueCount').textContent = rows.length + (rows.length === 1 ? ' request waiting' : ' requests waiting');
+  if (!rows.length) { emptyRow(body, 9, 'No requests are waiting for approval.'); return; }
+  rows.forEach(q => {
+    const tr = body.insertRow();
+    [q.id, q.full_name + ' (' + q.email + ')', q.target, typeLabel(q.target_type)].forEach(v => { tr.insertCell().textContent = v; });
+    tr.insertCell().appendChild(pill(q.verification_status, VERIFY_CLASS[q.verification_status]));
+    [q.risk_score == null ? '-' : q.risk_score, q.trust_score == null ? '-' : q.trust_score, fmt(q.created_at)].forEach(v => { tr.insertCell().textContent = v; });
+    const act = tr.insertCell();
+    act.className = 'actions';
+    act.append(btn('Approve', '', () => decideRequest(q, 'approve')), btn('Reject', 'ghost', () => decideRequest(q, 'reject')));
+  });
+}
+
+async function loadAllRequests() {
+  const decision = $('rqAllFilter').value;
+  const r = await api('/api/admin/requests?limit=200' + (decision ? '&decision=' + encodeURIComponent(decision) : ''));
+  const body = $('rqAllBody');
+  body.replaceChildren();
+  if (!r.ok) { toast(r.data.error || 'Could not load the requests.', 'bad'); return; }
+  const rows = Array.isArray(r.data) ? r.data : [];
+  if (!rows.length) { emptyRow(body, 10, 'No requests to show.'); return; }
+  rows.forEach(q => {
+    const tr = body.insertRow();
+    [q.id, q.full_name + ' (' + q.email + ')', q.target, typeLabel(q.target_type)].forEach(v => { tr.insertCell().textContent = v; });
+    tr.insertCell().appendChild(pill(q.verification_status, VERIFY_CLASS[q.verification_status]));
+    tr.insertCell().appendChild(decisionPill(q.decision));
+    [q.risk_score == null ? '-' : q.risk_score, fmt(q.created_at), q.decided_at ? fmt(q.decided_at) : '-', q.expires_at ? fmt(q.expires_at) : '-'].forEach(v => { tr.insertCell().textContent = v; });
+  });
+}
+
+function configureRequestForm() {
+  const email = (me && me.email) || '';
+  const domain = email.split('@')[1] || '';
+  const academic = /\.(edu(\.[a-z]{2})?|ac\.[a-z]{2})$/i.test(email);
+  Array.from($('rqType').options).forEach(o => {
+    if (o.value === 'lab_ip') {
+      o.disabled = !academic;
+      o.textContent = REQUEST_TYPES.lab_ip[0] + (academic ? '' : ' (needs an academic email)');
+    }
+  });
+  if (!academic && $('rqType').value === 'lab_ip') $('rqType').value = 'company_ip';
+  $('rqCompany').value = domain;
+  $('rqCompany').readOnly = true;
+  updateRequestHelp();
+}
+
+function loadRequests() {
+  $('rqInfo').classList.add('hidden');
+  $('rqForm').classList.toggle('hidden', !isRed());
+  $('rqMineCard').classList.toggle('hidden', !isRed());
+  $('rqQueueCard').classList.toggle('hidden', !isAdmin());
+  $('rqAllCard').classList.toggle('hidden', !isAdmin());
+  if (isRed()) { configureRequestForm(); return loadMyRequests(); }
+  if (isAdmin()) return Promise.all([loadQueue(), loadAllRequests()]);
+  return Promise.resolve();
+}
+
+/* ---------------- Navigation ---------------- */
+function go(view) {
+  if ((view === 'scan' && !canScan()) || ((view === 'users' || view === 'audit') && !isAdmin()) || (view === 'requests' && !(isAdmin() || roleEnds('_offensive'))) || (view === 'soc' && !canSoc()) || (view === 'redteam' && !canRedteam())) view = 'overview';
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'v-' + view));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  const loaders = {
+    overview: loadOverview, history: loadHistory, whitelist: loadWhitelist, users: loadUsers, audit: loadAudit,
+    requests: loadRequests,
+    soc: loadSoc,
+    remediation: () => { loadRemediation(); if (canRemediate()) loadRunSelect(); }
+  };
+  if (loaders[view]) loaders[view]();
+}
+
+function enterApp() {
+  const info = ROLES[me.role] || [me.role || 'User', 'admin'];
+  $('userName').textContent = (me.role || 'user').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const badge = $('roleBadge');
+  badge.textContent = info[0];
+  badge.className = 'badge ' + info[1];
+  $('scopeNote').textContent = SCOPE[me.role] || '';
+  $('navScan').classList.toggle('hidden', !canScan());
+  $('navUsers').classList.toggle('hidden', !isAdmin());
+  $('navAudit').classList.toggle('hidden', !isAdmin());
+  $('navSoc').classList.toggle('hidden', !canSoc());
+  $('navRedteam').classList.toggle('hidden', !canRedteam());
+  setSocBadge(0);
+  if (canSoc()) refreshSocBadge();
+  $('navReq').classList.toggle('hidden', !(isAdmin() || roleEnds('_offensive')));
+  setRequestBadge(0);
+  refreshRequestBadge();
+  $('wlAdd').classList.toggle('hidden', !isAdmin());
+  $('runCard').classList.toggle('hidden', !canRemediate());
+  $('scanHint').textContent = isAdmin()
+    ? 'Runs reconnaissance, vulnerability matching and automated remediation.'
+    : 'Runs reconnaissance and vulnerability matching. Fixes are handled by the Blue Team.';
+  only('viewApp');
+  go('overview');
+}
+
+/* ---------------- Forgot / reset password ---------------- */
+let resetToken = null;
+
+function authView(id) {
+  ['viewLogin', 'viewChange', 'viewForgot', 'viewReset', 'viewApp'].forEach(v => {
+    const el = $(v);
+    if (el) el.classList.toggle('hidden', v !== id);
+  });
+}
+
+$('forgotLink').addEventListener('click', e => {
+  e.preventDefault();
+  showErr('forgotErr', "");
+  $('forgotOk').textContent = "";
+  $('forgotEmail').value = $('loginEmail').value.trim();
+  authView('viewForgot');
+  $('forgotEmail').focus();
+});
+
+$('forgotBack').addEventListener('click', e => {
+  e.preventDefault();
+  authView('viewLogin');
+});
+
+$('resetBack').addEventListener('click', e => {
+  e.preventDefault();
+  resetToken = null;
+  authView('viewLogin');
+});
+
+$('resetNew').addEventListener('click', e => {
+  e.preventDefault();
+  resetToken = null;
+  showErr('forgotErr', "");
+  $('forgotOk').textContent = "";
+  authView('viewForgot');
+});
+
+$('forgotForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('forgotErr', "");
+  $('forgotOk').textContent = "";
+  const email = $('forgotEmail').value.trim();
+  if (!email) return showErr('forgotErr', 'Enter your work email.');
+  $('forgotBtn').disabled = true;
+  const r = await api('/api/forgot-password', { method: 'POST', body: { email: email } });
+  $('forgotBtn').disabled = false;
+  if (!r.ok) { showErr('forgotErr', (r.data && r.data.error) || 'The request failed. Try again.'); return; }
+  $('forgotOk').textContent = (r.data && r.data.message) || 'If an account with that email exists, a password reset link has been sent.';
+});
+
+$('resetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('resetErr', "");
+  const nw = $('resetPass').value, cf = $('resetPass2').value;
+  if (!resetToken) return showErr('resetErr', 'This reset link is not valid. Request a new one.');
+  if (nw !== cf) return showErr('resetErr', 'New passwords do not match.');
+  $('resetBtn').disabled = true;
+  const r = await api('/api/reset-password/' + encodeURIComponent(resetToken), { method: 'POST', body: { new_password: nw } });
+  $('resetBtn').disabled = false;
+  if (!r.ok) { showErr('resetErr', (r.data && r.data.error) || 'The reset failed. Request a new link.'); return; }
+  resetToken = null;
+  $('resetPass').value = "";
+  $('resetPass2').value = "";
+  showLogin('Password updated. Sign in with your new password.');
+  authView('viewLogin');
+});
+
+async function boot() {
+  const rm = /^#reset=([A-Za-z0-9_-]{20,128})$/.exec(location.hash || "");
+  if (rm) {
+    resetToken = rm[1];
+    history.replaceState(null, "", location.pathname + location.search);
+    authView('viewReset');
+    return;
+  }
+  const r = await api('/api/me');
+  if (!r.ok) { showLogin(); return; }
+  me = r.data;
+  if (me.must_change_password) showChangePw(); else enterApp();
+}
+
+/* ---------------- Scan pipeline ---------------- */
+function setSteps(stage) {
+  const order = ['recon', 'remed', 'done'];
+  const ids = { recon: 'stRecon', remed: 'stRemed', done: 'stDone' };
+  const at = order.indexOf(stage);
+  order.forEach((k, i) => { $(ids[k]).className = 'step' + (stage === 'done' || i < at ? ' done' : (i === at ? ' active' : '')); });
+}
+
+function poll(jobId) {
+  pollTimer = setTimeout(async () => {
+    const r = await api('/api/pipeline/status/' + jobId);
+    if (!r.ok) { showErr('scanErr', r.data.error || 'Lost track of the scan job.'); $('startBtn').disabled = false; return; }
+    const d = r.data;
+    setSteps(d.step === 'complete' ? 'done' : (d.step === 'remediation_in_progress' ? 'remed' : 'recon'));
+    if (d.status === 'done') {
+      const n = (d.remediation_results || []).length;
+      $('resId').textContent = d.scan_id;
+      $('resNote').textContent = d.auto_remediate === false
+        ? 'Reconnaissance and vulnerability matching finished. Fixes are handled by the Blue Team.'
+        : n + ' remediation action(s) recorded for this scan.';
+      $('dlTech').href = '/api/report/' + d.scan_id + '?type=technical';
+      $('dlExec').href = '/api/report/' + d.scan_id + '?type=executive';
+      $('resultCard').classList.remove('hidden');
+      $('startBtn').disabled = false;
+      refreshPending();
+    } else if (d.status === 'error') {
+      showErr('scanErr', 'Pipeline failed: ' + d.error);
+      $('startBtn').disabled = false;
+    } else { poll(jobId); }
   }, 2000);
 }
 
-function showResults(scanId) {
-  document.getElementById('scanIdLabel').textContent = scanId;
-  document.getElementById('dlTechnical').href = `/api/report/${scanId}?type=technical`;
-  document.getElementById('dlExecutive').href = `/api/report/${scanId}?type=executive`;
-  document.getElementById('resultsBox').style.display = 'block';
-  document.getElementById('startBtn').disabled = false;
-}
+/* ---------------- Event wiring ---------------- */
+$('showPass').addEventListener('change', e => { $('loginPass').type = e.target.checked ? 'text' : 'password'; });
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('loginErr', '');
+  $('loginBtn').disabled = true;
+  const r = await api('/api/login', { method: 'POST', body: { email: $('loginEmail').value.trim(), password: $('loginPass').value } });
+  $('loginBtn').disabled = false;
+  if (!r.ok) { showErr('loginErr', r.data.error || 'Sign in failed.'); return; }
+  if (r.data.two_factor_required) { $('loginPass').value = ''; showTwoFactorStep(); return; }
+  $('loginPass').value = '';
+  me = r.data.user;
+  if (r.data.must_change_password) showChangePw(); else enterApp();
+});
+
+$('changeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('changeErr', '');
+  const cur = $('curPass').value, nw = $('newPass').value, cf = $('newPass2').value;
+  if (nw !== cf) return showErr('changeErr', 'New passwords do not match.');
+  const r = await api('/api/change-password', { method: 'POST', body: { current_password: cur, new_password: nw }, keepSession: true });
+  if (!r.ok) return showErr('changeErr', r.data.error || 'Could not change password.');
+  ['curPass', 'newPass', 'newPass2'].forEach(i => { $(i).value = ''; });
+  toast('Password updated.', 'ok');
+  boot();
+});
+
+$('pwBtn').addEventListener('click', () => { showErr('pwErr', ''); $('dlgPw').showModal(); });
+$('pwCancel').addEventListener('click', () => $('dlgPw').close());
+$('dlgPw').addEventListener('close', () => { ['pwCur', 'pwNew', 'pwNew2'].forEach(i => { $(i).value = ''; }); });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('pwErr', '');
+  if ($('pwNew').value !== $('pwNew2').value) return showErr('pwErr', 'New passwords do not match.');
+  const r = await api('/api/change-password', { method: 'POST', body: { current_password: $('pwCur').value, new_password: $('pwNew').value }, keepSession: true });
+  if (!r.ok) return showErr('pwErr', r.data.error || 'Could not change password.');
+  $('dlgPw').close();
+  toast('Password updated.', 'ok');
+});
+
+$('scanForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('scanErr', '');
+  const ip = $('targetIp').value.trim();
+  if (!ip) return showErr('scanErr', 'Target IP is required.');
+  if (!$('authCheck').checked) return showErr('scanErr', 'You must confirm authorization before scanning.');
+  $('startBtn').disabled = true;
+  $('resultCard').classList.add('hidden');
+  $('progressCard').classList.remove('hidden');
+  setSteps('recon');
+  const r = await api('/api/pipeline/start', { method: 'POST', body: { target_ip: ip, authorization_confirmed: true } });
+  if (!r.ok) {
+    showErr('scanErr', r.data.reason || r.data.error || 'Failed to start scan.');
+    $('startBtn').disabled = false;
+    $('progressCard').classList.add('hidden');
+    return;
+  }
+  $('stRemed').classList.toggle('hidden', r.data.auto_remediation === false);
+  poll(r.data.job_id);
+});
+
+$('wlAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('wlErr', '');
+  const ip = $('wlIp').value.trim();
+  if (!ip) return showErr('wlErr', 'IP or CIDR is required.');
+  const r = await api('/api/whitelist', { method: 'POST', body: { ip_or_cidr: ip, note: $('wlNote').value.trim() } });
+  if (!r.ok) return showErr('wlErr', r.data.error || 'Failed to add target.');
+  $('wlIp').value = ''; $('wlNote').value = '';
+  toast('Target added.', 'ok');
+  loadWhitelist();
+});
+
+$('remStatus').append(el('option', { value: '', text: 'All statuses' }), ...REM_STATUSES.map(s => el('option', { value: s, text: s.replace(/_/g, ' ') })));
+$('remStatus').addEventListener('change', loadRemediation);
+$('remRefresh').addEventListener('click', loadRemediation);
+
+$('runBtn').addEventListener('click', async () => {
+  const id = Number($('runScan').value);
+  if (!id) return toast('Choose a scan first.', 'bad');
+  const ok = await askDialog({ title: 'Run remediation for scan #' + id, text: 'Automated fixes run for every vulnerability in this scan. Fixes that need approval will wait in the queue.', ok: 'Run remediation' });
+  if (ok === null) return;
+  const b = $('runBtn');
+  b.disabled = true; b.textContent = 'Running...';
+  const r = await api('/api/remediate', { method: 'POST', body: { scan_id: id } });
+  b.disabled = false; b.textContent = 'Run remediation';
+  toast(r.ok ? (r.data.message || ('Remediation finished: ' + (r.data.total_vulnerabilities || 0) + ' vulnerabilities processed.')) : resultText(r, 'Request failed.'), r.ok ? 'ok' : 'bad');
+  loadRemediation();
+});
+
+ROLE_OPTIONS.forEach(r => { $('cuRole').append(el('option', { value: r, text: ROLES[r][0] })); $('edRole').append(el('option', { value: r, text: ROLES[r][0] })); });
+$('cuRole').value = 'junior_offensive';
+$('cuRole').addEventListener('change', () => { $('cuSupRow').classList.toggle('hidden', !TEAM_OF[$('cuRole').value]); fillSupervisors($('cuSup'), $('cuRole').value, null); });
+$('edRole').addEventListener('change', () => { $('edSupRow').classList.toggle('hidden', !TEAM_OF[$('edRole').value]); fillSupervisors($('edSup'), $('edRole').value, null); });
+$('usRefresh').addEventListener('click', loadUsers);
+
+$('cuForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('cuErr', '');
+  $('cuInfo').classList.add('hidden');
+  const body = {
+    full_name: $('cuName').value.trim(), email: $('cuEmail').value.trim().toLowerCase(), phone: $('cuPhone').value.trim(),
+    organization: $('cuOrg').value.trim(), purpose: $('cuPurpose').value, role: $('cuRole').value
+  };
+  if (body.full_name.length < 2) return showErr('cuErr', 'Full name is required.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return showErr('cuErr', 'A valid email address is required.');
+  if (TEAM_OF[body.role]) {
+    const m = Number($('cuSup').value);
+    if (!m) return showErr('cuErr', 'Select a supervisor for junior accounts.');
+    body.manager_id = m;
+  }
+  const r = await api('/api/admin/create-user', { method: 'POST', body });
+  if (!r.ok) return showErr('cuErr', r.data.error || 'Could not create the account.');
+  $('cuForm').reset();
+  $('cuRole').value = 'junior_offensive';
+  $('cuSupRow').classList.remove('hidden');
+  $('cuInfo').textContent = 'Account created for ' + body.email + '. The temporary password was printed in the server console; give it to the employee securely. They must change it at first sign-in.';
+  $('cuInfo').classList.remove('hidden');
+  toast('Account created.', 'ok');
+  loadUsers();
+});
+
+$('edCancel').addEventListener('click', () => $('dlgEdit').close());
+$('edForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('edErr', '');
+  if (!editing) return;
+  const role = $('edRole').value;
+  const body = { role };
+  if (TEAM_OF[role]) {
+    const m = Number($('edSup').value);
+    if (!m) return showErr('edErr', 'Select a supervisor for junior accounts.');
+    body.manager_id = m;
+  } else { body.manager_id = null; }
+  const r = await api('/api/admin/users/' + editing.id, { method: 'PATCH', body });
+  if (!r.ok) return showErr('edErr', r.data.error || 'Could not update the user.');
+  $('dlgEdit').close();
+  toast(r.data.message || 'User updated.', 'ok');
+  loadUsers();
+});
+
+$('auFilter').addEventListener('input', renderAudit);
+$('auLimit').addEventListener('change', loadAudit);
+$('auRefresh').addEventListener('click', loadAudit);
+$('histFilter').addEventListener('input', applyHistoryFilter);
+$('histRefresh').addEventListener('click', loadHistory);
+$('logoutBtn').addEventListener('click', async () => { await api('/api/logout', { method: 'POST', keepSession: true }); showLogin(); });
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+
+$('rqType').append(...Object.entries(REQUEST_TYPES).map(([k, v]) => el('option', { value: k, text: v[0] })));
+updateRequestHelp();
+$('rqAllFilter').append(el('option', { value: '', text: 'All decisions' }), ...Object.keys(DECISION_CLASS).map(d => el('option', { value: d, text: d.replace(/_/g, ' ') })));
+$('rqType').addEventListener('change', updateRequestHelp);
+$('rqMineRefresh').addEventListener('click', loadMyRequests);
+$('rqQueueRefresh').addEventListener('click', loadQueue);
+$('rqAllRefresh').addEventListener('click', loadAllRequests);
+$('rqAllFilter').addEventListener('change', loadAllRequests);
+
+$('rqForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showErr('rqErr', '');
+  const body = { target: $('rqTarget').value.trim(), target_type: $('rqType').value };
+  if (!body.target) return showErr('rqErr', 'Enter the target to assess.');
+  if (body.target_type === 'company_ip') {
+    body.company_domain = $('rqCompany').value.trim().toLowerCase();
+    if (!body.company_domain) return showErr('rqErr', 'Enter your company email domain.');
+  }
+  const r = await api('/api/targets/request', { method: 'POST', body });
+  if (!r.ok) return showErr('rqErr', r.data.error || 'Could not submit the request.');
+  $('rqTarget').value = '';
+  $('rqCompany').value = '';
+  const d = r.data;
+  if (d.instructions) showDnsPanel(d.request_id, d.target, d.instructions.record_name, d.instructions.record_value);
+  else showRequestResult(d);
+  toast('Request submitted.', 'ok');
+  loadMyRequests();
+});
+
+boot();
 </script>
 </body>
 </html>

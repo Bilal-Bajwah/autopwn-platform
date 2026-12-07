@@ -1,0 +1,11 @@
+{
+  "total_scans": 0,
+  "success": 0,
+  "failed": 0,
+  "findings_total": 0,
+  "criticals": 0,
+  "highs": 0,
+  "total_time": 0.0,
+  "by_type": {},
+  "uptime": 0.6
+}

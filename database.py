@@ -1,3 +1,5 @@
+"""SQLite access layer: connection helper, schema initialisation and scan queries."""
+
 import sqlite3
 import os
 from datetime import datetime
@@ -22,9 +24,15 @@ def init_db():
             target_ip TEXT NOT NULL,
             started_at TEXT,
             finished_at TEXT,
-            status TEXT DEFAULT 'pending'
+            status TEXT DEFAULT 'pending',
+            user_id INTEGER REFERENCES users(id)
         )
     """)
+
+    # Databases created before RBAC need the ownership column.
+    scan_columns = [row[1] for row in c.execute('PRAGMA table_info(scans)').fetchall()]
+    if 'user_id' not in scan_columns:
+        c.execute('ALTER TABLE scans ADD COLUMN user_id INTEGER REFERENCES users(id)')
 
     c.execute("""
         CREATE TABLE IF NOT EXISTS services (
@@ -66,20 +74,6 @@ def init_db():
     """)
 
     c.execute("""
-        CREATE TABLE IF NOT EXISTS exploit_attempts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_id INTEGER NOT NULL,
-            vulnerability_id INTEGER,
-            module_used TEXT,
-            success INTEGER DEFAULT 0,
-            proof_output TEXT,
-            attempted_at TEXT,
-            FOREIGN KEY(scan_id) REFERENCES scans(id),
-            FOREIGN KEY(vulnerability_id) REFERENCES vulnerabilities(id)
-        )
-    """)
-
-    c.execute("""
         CREATE TABLE IF NOT EXISTS whitelisted_targets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             ip_or_cidr TEXT NOT NULL UNIQUE,
@@ -93,12 +87,12 @@ def init_db():
     print(f"[+] Database initialized at: {DATABASE_PATH}")
 
 
-def create_scan(target_ip):
+def create_scan(target_ip, user_id=None):
     conn = get_connection()
     c = conn.cursor()
     c.execute(
-        "INSERT INTO scans (target_ip, started_at, status) VALUES (?, ?, ?)",
-        (target_ip, datetime.utcnow().isoformat(), "running")
+        "INSERT INTO scans (target_ip, started_at, status, user_id) VALUES (?, ?, ?, ?)",
+        (target_ip, datetime.utcnow().isoformat(), "running", user_id)
     )
     scan_id = c.lastrowid
     conn.commit()
@@ -197,24 +191,6 @@ def get_vulnerabilities_for_scan(scan_id):
     return [dict(row) for row in rows]
 
 
-def save_exploit_result(scan_id, vulnerability_id, module_used, success, proof_output):
-    conn = sqlite3.connect(DATABASE_PATH)
-    cur = conn.cursor()
-    cur.execute("""
-        INSERT INTO exploit_attempts
-        (scan_id, vulnerability_id, module_used, success, proof_output, attempted_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (
-        scan_id,
-        vulnerability_id,
-        module_used,
-        1 if success else 0,
-        proof_output,
-        datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    ))
-    conn.commit()
-    conn.close()
-
 
 def get_vulnerabilities_for_scan(scan_id):
     conn = sqlite3.connect(DATABASE_PATH)
@@ -224,3 +200,6 @@ def get_vulnerabilities_for_scan(scan_id):
     rows = cur.fetchall()
     conn.close()
     return [dict(row) for row in rows]
+if __name__ == "__main__":
+    init_db()   # create the schema when the module is run directly
+    print("Database setup completed and verified.")

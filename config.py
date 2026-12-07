@@ -1,3 +1,5 @@
+"""Central configuration: database path, server host and port, and debug mode."""
+
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -5,12 +7,12 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Database
 DATABASE_PATH = os.path.join(BASE_DIR, "database", "autopwn.db")
 
-# Metasploit RPC settings (msfrpcd default)
-MSF_RPC_HOST = "127.0.0.1"
-MSF_RPC_PORT = 55553
-MSF_RPC_SSL = False   # msfrpcd default uses SSL
-
 # Flask settings
-FLASK_HOST = "0.0.0.0"
+FLASK_HOST = os.environ.get("AUTOPWN_HOST", "127.0.0.1")
 FLASK_PORT = 5000
-DEBUG_MODE = True
+DEBUG_MODE = os.environ.get("AUTOPWN_DEBUG", "0") == "1"
+
+
+if __name__ == "__main__":
+    print("[+] ./config.py loaded successfully")
+    print("Available functions/classes:", [x for x in dir() if not x.startswith("_")])

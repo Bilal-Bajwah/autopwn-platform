@@ -7,3 +7,15 @@ database/autopwn.db
 reports/*.pdf
 *.log
 .DS_Store
+instance/
+backups/
+database/*.bak*
+database/backups/
+*.db
+*.bak
+*.bak-*
+*.zip
+scanner/*_evidence/
+__pycache__/
+*.pyc
+.env
